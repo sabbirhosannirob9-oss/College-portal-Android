@@ -13,6 +13,8 @@ import com.college.portal.databinding.ItemSubjectMarkBinding
 import com.college.portal.model.NoticeItem
 import com.college.portal.model.RoutineItem
 import com.college.portal.model.SubjectMark
+import com.college.portal.model.TeacherProfile
+import com.college.portal.databinding.ItemTeacherProfileBinding
 
 class ScheduleAdapter(private var items: List<RoutineItem>) :
     RecyclerView.Adapter<ScheduleAdapter.ViewHolder>() {
@@ -134,4 +136,38 @@ class ImageSliderAdapter(private val imageUrls: List<String>) :
     }
 
     override fun getItemCount(): Int = imageUrls.size
+}
+
+
+class TeacherProfileAdapter(private val items: List<TeacherProfile>) :
+    RecyclerView.Adapter<TeacherProfileAdapter.ViewHolder>() {
+
+    inner class ViewHolder(val binding: ItemTeacherProfileBinding) :
+        RecyclerView.ViewHolder(binding.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val binding = ItemTeacherProfileBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        val item = items[position]
+        with(holder.binding) {
+            tvTeacherName.text = item.fullName
+            tvTeacherDesignation.text = item.designation
+            tvTeacherDepartment.text = if (item.department.isBlank()) "" else "Department: ${item.department}"
+            tvTeacherQualification.text = if (item.qualification.isBlank()) "" else "Qualification: ${item.qualification}"
+            tvTeacherSubject.text = if (item.subject.isBlank()) "" else "Subject: ${item.subject}"
+            tvTeacherContact.text = listOf(item.phone, item.email).filter { it.isNotBlank() }.joinToString("  •  ")
+            Glide.with(ivTeacherPhoto.context)
+                .load(item.imageUrl.takeIf { it.startsWith("https://") })
+                .placeholder(R.drawable.bg_badge_pill)
+                .centerCrop()
+                .into(ivTeacherPhoto)
+        }
+    }
+
+    override fun getItemCount(): Int = items.size
 }
