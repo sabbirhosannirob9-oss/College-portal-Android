@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">College Portal</string>
-    <string name="college_name">National Model Degree &amp; BMT College</string>
-    <string name="college_motto">Knowledge • Discipline • Technology</string>
+    <string name="app_name">Fulbariya College</string>
+    <string name="college_name">ফুলবাড়ীয়া কলেজ, ময়মনসিংহ</string>
+    <string name="college_motto">জ্ঞান • শৃঙ্খলা • মানবিকতা</string>
     <string name="nav_home">Home</string>
     <string name="nav_schedule">Schedule</string>
     <string name="nav_results">Results</string>
