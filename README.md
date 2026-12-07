@@ -91,3 +91,12 @@ The app's initial institution settings are seeded from the user-supplied `https:
 - Run `backend/migrations/teacher_profiles.sql` once before using the new teacher directory. This is an additive migration; do not run legacy archived SQL files against the live database.
 
 Build verification note: this workspace did not have a Gradle executable or Gradle wrapper, so a full Android Gradle build could not be run here. XML files were parsed successfully and Kotlin syntax was checked, but this ZIP must still be built in Android Studio / GitHub Actions before release.
+
+
+## Version 2.2.6 additions
+
+- Profile includes About, Terms, Privacy, Help, FAQ, Contact, Feedback, Report a Problem, Developer Information and App Version/Updates pages.
+- Information pages support English and Bangla and load editable values from the existing `site_settings` table.
+- Admin Dashboard includes bilingual content and support/update fields.
+- Back from any main tab returns Home; Home requires a second Back press within two seconds to exit.
+- The provided college logo is included at `app/src/main/assets/logo/logo1.png` and is used to generate the launcher icon.

@@ -1,0 +1,16 @@
+Fulbariya College Portal — v2.2.6
+
+Included changes:
+- Improved programmatic Admin Dashboard spacing, wrapping, field sizing and scrolling (retained from v2.2.5).
+- Added bilingual Terms & Conditions, Privacy Policy, About College, Help, FAQ, Contact, Feedback, Report a Problem and Developer Information pages.
+- Added installed/latest app version display and admin-managed update URL.
+- Added admin-editable Bengali/English information content and support contacts using the existing site_settings table.
+- Back from main tabs and detail/information pages returns to Home.
+- On Home, first Back displays “Press back again to exit”; second Back within two seconds closes the task.
+- Included the supplied college logo at app/src/main/assets/logo/logo1.png for launcher icon generation.
+
+Build verification:
+- ZIP integrity checked.
+- Android XML files parsed successfully.
+- ViewBinding ID references checked for ProfileFragment.
+- A full Android/Gradle build was not run in this environment because Gradle and Android SDK are unavailable.

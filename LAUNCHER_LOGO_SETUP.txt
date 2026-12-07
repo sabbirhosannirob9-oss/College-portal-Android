@@ -1,0 +1,6 @@
+Launcher icon setup — v2.2.6
+
+The supplied Fulbariya College logo is included at:
+app/src/main/assets/logo/logo1.png
+
+During preBuild, Gradle copies this image into the generated mipmap resources as ic_launcher.png. The manifest uses @mipmap/ic_launcher for both icon and roundIcon. A vector fallback remains available if the asset is removed.

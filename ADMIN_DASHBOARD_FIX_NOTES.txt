@@ -1,0 +1,8 @@
+Admin Dashboard and Information Center — v2.2.6
+
+- Admin form spacing and scrolling use density-independent dimensions.
+- Labels and buttons support multiple lines and dynamic heights to avoid clipping.
+- Terms, Privacy, About, Help, FAQ, support contacts, feedback, latest version and update URL can be edited from the App Information Center section.
+- These values are stored in the existing public.site_settings table; no new table is required.
+- Students can view the content in English or Bangla from Profile > App Information & Support.
+- Back from a non-Home tab returns to Home. On Home, first Back shows “Press back again to exit”; a second Back within two seconds closes the task.
