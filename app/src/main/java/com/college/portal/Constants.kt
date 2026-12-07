@@ -2,7 +2,7 @@ package com.college.portal
 
 object Constants {
     const val SUPABASE_URL = "https://dhdcgtwummghbudknzae.supabase.co"
-    const val SUPABASE_ANON_KEY = "sb_publishable_Jsc5UsK2WCzkutHX8oMZKQ_aLnOwf"
+    const val SUPABASE_ANON_KEY = "sb_publishable_Jsc5UsK2WCzkutHX8oMZKQ_aLnOwfQH"
     // Optional legacy Apps Script endpoint. Set only when a deployed endpoint is available.
     const val GOOGLE_SCRIPT_URL = ""
     const val PREFS_NAME = "college_portal_session"
