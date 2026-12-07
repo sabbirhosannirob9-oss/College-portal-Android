@@ -22,6 +22,7 @@
             android:paddingBottom="28dp">
 
             <TextView
+                android:id="@+id/tvCollegeName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/college_name"
@@ -92,7 +93,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="ID: 2026101 • Science Group"
+                            android:text="Student ID / Roll • Group"
                             android:textColor="@color/text_on_orange_sub"
                             android:textSize="13sp" />
 
@@ -108,6 +109,16 @@
                 </LinearLayout>
             </FrameLayout>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCollegeTagline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="14dp"
+            android:text="শিক্ষা, নৈতিকতা ও আধুনিকতার সমন্বয়ে একটি আদর্শ শিক্ষা প্রতিষ্ঠান।"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
 
         <!-- Section: Quick Menu Grid (4 Items) -->
         <TextView

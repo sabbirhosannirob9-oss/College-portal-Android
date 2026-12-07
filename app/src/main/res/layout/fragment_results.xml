@@ -170,7 +170,7 @@
                             android:id="@+id/tvResStudentName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tanvir Ahmed"
+                            android:text="Student Name"
                             android:textColor="@color/text_primary"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -180,7 +180,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Roll: 2026101 • Science • Session: 2025-2026"
+                            android:text="Student roll • Group • Session"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -224,7 +224,7 @@
                             android:id="@+id/tvResTotal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="845"
+                            android:text="—"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -248,7 +248,7 @@
                             android:id="@+id/tvResGpaNo4th"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="4.83"
+                            android:text="—"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -273,7 +273,7 @@
                             android:id="@+id/tvResFinalGpa"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="5.00"
+                            android:text="—"
                             android:textColor="@color/orange_accent"
                             android:textSize="17sp"
                             android:textStyle="bold" />
