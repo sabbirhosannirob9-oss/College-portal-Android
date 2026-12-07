@@ -1,1 +1,11 @@
-
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">College Portal</string>
+    <string name="college_name">National Model Degree &amp; BMT College</string>
+    <string name="college_motto">Knowledge • Discipline • Technology</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_schedule">Schedule</string>
+    <string name="nav_results">Results</string>
+    <string name="nav_notices">Notices</string>
+    <string name="nav_profile">Profile</string>
+</resources>
