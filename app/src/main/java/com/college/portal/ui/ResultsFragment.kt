@@ -13,8 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.college.portal.adapter.SubjectMarkAdapter
 import com.college.portal.databinding.FragmentResultsBinding
 import com.college.portal.model.StudentResultData
-import com.college.portal.network.RetrofitClient
-import com.college.portal.util.DemoDataProvider
+import com.college.portal.data.SupabaseRepository
 import com.college.portal.util.MarksheetPdfGenerator
 import com.college.portal.util.SessionManager
 import kotlinx.coroutines.launch
@@ -26,7 +25,7 @@ class ResultsFragment : Fragment() {
     private lateinit var subjectAdapter: SubjectMarkAdapter
     private var currentResult: StudentResultData? = null
 
-    private val examOptions = listOf("PreTest_2026", "Test_2026", "HalfYearly_2026", "Annual_2026")
+    private val examOptions = listOf("1st Terminal", "2nd Terminal", "Test", "Final")
     private val groupOptions = listOf("Science", "Humanities", "Business Studies", "BMT")
 
     override fun onCreateView(
@@ -55,7 +54,7 @@ class ResultsFragment : Fragment() {
             groupOptions
         )
 
-        val defaultRoll = if (isGuest) "2026101" else student.studentId
+        val defaultRoll = if (isGuest) "" else student.studentId
         val defaultGroup = if (isGuest) "Science" else student.groupStream
 
         binding.etSearchRoll.setText(defaultRoll)
@@ -101,7 +100,7 @@ class ResultsFragment : Fragment() {
             }
         }
 
-        fetchResult(defaultRoll, defaultGroup, examOptions.first())
+        if (defaultRoll.isNotBlank()) fetchResult(defaultRoll, defaultGroup, examOptions.first())
     }
 
     private fun fetchResult(roll: String, group: String, exam: String) {
@@ -110,25 +109,8 @@ class ResultsFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                if (RetrofitClient.isAppsScriptConfigured) {
-                    val response = RetrofitClient.appsScriptService.getStudentResult(
-                        roll = roll,
-                        group = group,
-                        exam = exam
-                    )
-                    if (response.success && response.data != null) {
-                        bindMarksheet(response.data)
-                    } else {
-                        Toast.makeText(
-                            requireContext(),
-                            response.message ?: "Result not found",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                } else {
-                    val demoRes = DemoDataProvider.getDemoResult(roll, group, exam)
-                    bindMarksheet(demoRes)
-                }
+                val result = SupabaseRepository.getPublishedResult(roll, exam, group)
+                bindMarksheet(result)
             } catch (e: Exception) {
                 Toast.makeText(
                     requireContext(),

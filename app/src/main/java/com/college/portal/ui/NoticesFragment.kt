@@ -12,8 +12,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.college.portal.adapter.NoticeAdapter
 import com.college.portal.databinding.FragmentNoticesBinding
-import com.college.portal.network.RetrofitClient
-import com.college.portal.util.DemoDataProvider
+import com.college.portal.data.SupabaseRepository
+import com.college.portal.util.SessionManager
 import kotlinx.coroutines.launch
 
 class NoticesFragment : Fragment() {
@@ -53,14 +53,12 @@ class NoticesFragment : Fragment() {
         binding.progressNotices.visibility = View.VISIBLE
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val notices = if (RetrofitClient.isSupabaseConfigured) {
-                    RetrofitClient.supabaseService.getNotices()
-                } else {
-                    DemoDataProvider.getDemoNotices()
-                }
+                val token = SessionManager(requireContext()).accessToken().takeIf { it.isNotBlank() }
+                val notices = SupabaseRepository.getNotices(token)
                 adapter.updateData(notices)
             } catch (e: Exception) {
-                adapter.updateData(DemoDataProvider.getDemoNotices())
+                Toast.makeText(requireContext(), e.message ?: "Notice load failed", Toast.LENGTH_LONG).show()
+                adapter.updateData(emptyList())
             } finally {
                 binding.progressNotices.visibility = View.GONE
             }

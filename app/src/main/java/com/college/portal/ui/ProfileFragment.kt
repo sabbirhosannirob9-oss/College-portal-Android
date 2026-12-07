@@ -6,11 +6,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.college.portal.R
 import com.college.portal.databinding.FragmentProfileBinding
+import com.college.portal.data.SupabaseRepository
 import com.college.portal.util.QrCodeGenerator
 import com.college.portal.util.SessionManager
+import kotlinx.coroutines.launch
 
 class ProfileFragment : Fragment() {
 
@@ -74,11 +77,14 @@ class ProfileFragment : Fragment() {
         }
 
         binding.btnLogout.setOnClickListener {
-            sessionManager.clearSession()
-            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            viewLifecycleOwner.lifecycleScope.launch {
+                try { if (!sessionManager.isGuest()) SupabaseRepository.signOut(sessionManager.accessToken()) } catch (_: Exception) { }
+                sessionManager.clearSession()
+                val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+                startActivity(intent)
             }
-            startActivity(intent)
         }
     }
 

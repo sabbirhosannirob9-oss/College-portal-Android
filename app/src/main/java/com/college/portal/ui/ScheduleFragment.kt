@@ -11,8 +11,7 @@ import com.college.portal.R
 import com.college.portal.adapter.ScheduleAdapter
 import com.college.portal.databinding.FragmentScheduleBinding
 import com.college.portal.model.RoutineItem
-import com.college.portal.network.RetrofitClient
-import com.college.portal.util.DemoDataProvider
+import com.college.portal.data.SupabaseRepository
 import com.college.portal.util.SessionManager
 import kotlinx.coroutines.launch
 
@@ -80,14 +79,12 @@ class ScheduleFragment : Fragment() {
         binding.progressSchedule.visibility = View.VISIBLE
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                allRoutines = if (RetrofitClient.isSupabaseConfigured) {
-                    RetrofitClient.supabaseService.getRoutines("eq.$group")
-                } else {
-                    DemoDataProvider.getDemoRoutines(group)
-                }
+                val token = SessionManager(requireContext()).accessToken().takeIf { it.isNotBlank() }
+                allRoutines = SupabaseRepository.getRoutines(group, token)
                 applyDayFilter()
             } catch (e: Exception) {
-                allRoutines = DemoDataProvider.getDemoRoutines(group)
+                allRoutines = emptyList()
+                android.widget.Toast.makeText(requireContext(), e.message ?: "Routine load failed", android.widget.Toast.LENGTH_LONG).show()
                 applyDayFilter()
             } finally {
                 binding.progressSchedule.visibility = View.GONE

@@ -6,13 +6,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Button
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.college.portal.R
 import com.college.portal.databinding.FragmentHomeBinding
-import com.college.portal.network.RetrofitClient
-import com.college.portal.util.DemoDataProvider
+import com.college.portal.data.SupabaseRepository
 import com.college.portal.util.GlassEffectHelper
 import com.college.portal.util.SessionManager
 import kotlinx.coroutines.launch
@@ -38,6 +40,7 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         GlassEffectHelper.applyGlassBlur(binding.glassBlurLayer, 28f, 28f)
+        addCampusLinks()
 
         val sessionManager = SessionManager(requireContext())
         val isGuest = sessionManager.isGuest()
@@ -100,6 +103,25 @@ class HomeFragment : Fragment() {
         }
 
         loadDashboardSummaries(student.groupStream)
+        loadCollegeContent()
+    }
+
+
+    private fun addCampusLinks() {
+        val container = (binding.root as? android.view.ViewGroup)?.getChildAt(0) as? LinearLayout ?: return
+        if (container.findViewWithTag<View>("campus_links") != null) return
+        val heading = TextView(requireContext()).apply {
+            text = "Campus Updates"; textSize = 18f; setTextColor(0xFF17243A.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(20, 22, 20, 8)
+        }
+        container.addView(heading)
+        val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL; setPadding(12, 0, 12, 8); tag = "campus_links" }
+        fun link(label: String, slug: String) {
+            val b = Button(requireContext()).apply { text = label; isAllCaps = false; setOnClickListener { openActivityDetail(slug) } }
+            row.addView(b, LinearLayout.LayoutParams(0, 48, 1f).apply { setMargins(5, 0, 5, 0) })
+        }
+        link("News", "news"); link("Events", "events")
+        container.addView(row)
     }
 
     private fun openActivityDetail(slug: String) {
@@ -113,14 +135,28 @@ class HomeFragment : Fragment() {
         startActivity(intent)
     }
 
+    private fun loadCollegeContent() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val token = SessionManager(requireContext()).accessToken().takeIf { it.isNotBlank() }
+                val rows = SupabaseRepository.getTableRows("site_settings", token)
+                val settings = (0 until rows.length()).mapNotNull { i ->
+                    val row = rows.optJSONObject(i) ?: return@mapNotNull null
+                    row.optString("key").takeIf { it.isNotBlank() }?.let { it to row.optString("value").takeUnless { v -> v == "null" }.orEmpty() }
+                }.toMap()
+                settings["college_name"]?.takeIf { it.isNotBlank() }?.let { binding.tvCollegeName.text = it }
+                settings["college_tagline"]?.takeIf { it.isNotBlank() }?.let { binding.tvCollegeTagline.text = it }
+            } catch (_: Exception) {
+                // Keep the bundled institutional text if public settings are unavailable.
+            }
+        }
+    }
+
     private fun loadDashboardSummaries(groupStream: String) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val routines = if (RetrofitClient.isSupabaseConfigured) {
-                    RetrofitClient.supabaseService.getRoutines("eq.$groupStream")
-                } else {
-                    DemoDataProvider.getDemoRoutines(groupStream)
-                }
+                val token = SessionManager(requireContext()).accessToken().takeIf { it.isNotBlank() }
+                val routines = SupabaseRepository.getRoutines(groupStream.ifBlank { "Science" }, token)
 
                 val todayName = SimpleDateFormat(
                     "EEEE",
@@ -138,22 +174,18 @@ class HomeFragment : Fragment() {
                         "No classes scheduled for today."
                     } else {
                         todayClasses.joinToString("\n") {
-                            "• ${it.timeSlot}: ${it.subjectName} (${it.roomNumber})"
+                            "${it.timeSlot}: ${it.subjectName} (${it.roomNumber})"
                         }
                     }
 
-                val notices = if (RetrofitClient.isSupabaseConfigured) {
-                    RetrofitClient.supabaseService.getNotices()
-                } else {
-                    DemoDataProvider.getDemoNotices()
-                }
+                val notices = SupabaseRepository.getNotices(token)
 
                 binding.tvLatestNoticeContent.text =
                     if (notices.isEmpty()) {
                         "No recent campus notices."
                     } else {
                         notices.take(2).joinToString("\n\n") {
-                            "📌 ${it.title}\n${it.body.take(90)}..."
+                            "${it.title}\n${it.body.take(90)}"
                         }
                     }
 
