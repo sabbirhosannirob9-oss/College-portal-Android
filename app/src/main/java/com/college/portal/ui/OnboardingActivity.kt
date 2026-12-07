@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import android.util.TypedValue
 import androidx.appcompat.app.AppCompatActivity
@@ -16,6 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.college.portal.util.SessionManager
+import com.college.portal.notifications.CollegeMessagingService
 
 class OnboardingActivity : AppCompatActivity() {
     private val titles = listOf("শিক্ষার আলোয় গড়ে উঠুক আগামীর সম্ভাবনা।", "জ্ঞান, শৃঙ্খলা ও মানবিকতার সমন্বয়ে এগিয়ে চলা।", "তোমার শিক্ষাজীবনের নতুন যাত্রা শুরু হোক এখান থেকেই।")
@@ -32,6 +34,8 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var next: Button
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Create the custom-sound channel on first app launch, before FCM can show notifications.
+        CollegeMessagingService.createCollegeNotificationChannel(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -74,7 +78,7 @@ class OnboardingActivity : AppCompatActivity() {
         next = Button(this).apply { isAllCaps = false; setTextColor(Color.WHITE); minHeight = dp(52); background = GradientDrawable().apply { setColor(0xFFB46A36.toInt()); cornerRadius = dp(18).toFloat() } }
         actions.addView(next, LinearLayout.LayoutParams(0, dp(52), 2f))
         content.addView(actions)
-        scroll.addView(content, ScrollView.LayoutParams(-1, -1))
+        scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
