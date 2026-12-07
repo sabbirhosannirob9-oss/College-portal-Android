@@ -24,9 +24,18 @@ class ActivityDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.btnBackDetail.setOnClickListener { finish() }
+        binding.btnBackDetail.setOnClickListener { goHome() }
         load(intent.getStringExtra(EXTRA_SLUG) ?: "about_college")
     }
+    private fun goHome() {
+        startActivity(android.content.Intent(this, MainActivity::class.java)
+            .putExtra("return_to_home", true)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        finish()
+    }
+
+    override fun onBackPressed() { goHome() }
+
     private fun load(slug: String) {
         val title = when (slug) { "bncc" -> "BNCC"; "rover_scout" -> "Scouts"; "campus_gallery" -> "Campus Gallery"; "news" -> "Campus News"; "events" -> "Events"; else -> "About Fulbariya College" }
         binding.tvDetailTitle.text = title

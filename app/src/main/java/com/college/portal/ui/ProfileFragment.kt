@@ -68,6 +68,19 @@ class ProfileFragment : Fragment() {
             }
         }
 
+        fun openInfo(page: String) {
+            startActivity(Intent(requireContext(), InformationActivity::class.java).putExtra("page", page))
+        }
+        binding.btnAboutCollege.setOnClickListener { openInfo("about") }
+        binding.btnTerms.setOnClickListener { openInfo("terms") }
+        binding.btnPrivacy.setOnClickListener { openInfo("privacy") }
+        binding.btnHelp.setOnClickListener { openInfo("help") }
+        binding.btnFaq.setOnClickListener { openInfo("faq") }
+        binding.btnContact.setOnClickListener { openInfo("contact") }
+        binding.btnAppVersion.setOnClickListener { openInfo("version") }
+        binding.btnReportProblem.setOnClickListener { openInfo("report") }
+        binding.btnDeveloperInfo.setOnClickListener { openInfo("developer") }
+
         binding.btnGuestGoLogin.setOnClickListener {
             sessionManager.clearSession()
             val intent = Intent(requireContext(), LoginActivity::class.java).apply {

@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,11 +58,40 @@ class AdminDashboardActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         sessions = SessionManager(this)
         if (sessions.role() !in listOf("admin", "super_admin") || sessions.accessToken().isBlank()) { goLogin(); return }
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 28, 22, 24); setBackgroundColor(0xFFF4F6FA.toInt()) }
-        val scroll = ScrollView(this); val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; scroll.addView(content)
-        content.addView(TextView(this).apply { text = "College Administration"; textSize = 25f; setTextColor(0xFF17243A.toInt()); setTypeface(null, 1) })
-        content.addView(TextView(this).apply { text = "${sessions.getStudent().fullName.ifBlank { intent.getStringExtra("ADMIN_NAME") ?: "Administrator" }} • ${sessions.role()}"; textSize = 13f; setTextColor(0xFF607087.toInt()); setPadding(0, 5, 0, 18) })
-        status = TextView(this).apply { textSize = 13f; setTextColor(0xFF315B48.toInt()); setPadding(12, 10, 12, 10); setBackgroundColor(0xFFE5F3EC.toInt()) }
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(16))
+            setBackgroundColor(0xFFF4F6FA.toInt())
+            clipChildren = false
+            clipToPadding = false
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(12))
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(18))
+        }
+        scroll.addView(content, ViewGroup.LayoutParams(-1, -2))
+        content.addView(TextView(this).apply {
+            text = "College Administration"; textSize = 23f; setTextColor(0xFF17243A.toInt()); setTypeface(null, 1)
+            includeFontPadding = true; maxLines = 2; setLineSpacing(dp(2).toFloat(), 1f)
+        })
+        content.addView(TextView(this).apply {
+            text = "${sessions.getStudent().fullName.ifBlank { intent.getStringExtra("ADMIN_NAME") ?: "Administrator" }} • ${sessions.role()}"
+            textSize = 13f; setTextColor(0xFF607087.toInt()); setPadding(0, dp(6), 0, dp(16))
+            includeFontPadding = true; maxLines = 3; setLineSpacing(dp(2).toFloat(), 1f)
+        })
+        status = TextView(this).apply {
+            textSize = 13f; setTextColor(0xFF315B48.toInt()); setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundColor(0xFFE5F3EC.toInt()); includeFontPadding = true
+            maxLines = 6; setLineSpacing(dp(2).toFloat(), 1f); isSingleLine = false
+        }
         content.addView(status)
 
         section(content, "Create Student Account")
@@ -150,6 +180,25 @@ class AdminDashboardActivity : AppCompatActivity() {
         field(content, "college_about", "About college text", false, true)
         action(content, "Load Current College Content") { loadSiteSettings() }
         action(content, "Save College Content Settings") { saveCollegeSettings() }
+
+        section(content, "App Information Center — Bengali & English")
+        field(content, "terms_en", "Terms & Conditions — English", false, true)
+        field(content, "terms_bn", "ব্যবহারের শর্তাবলি — বাংলা", false, true)
+        field(content, "privacy_en", "Privacy Policy — English", false, true)
+        field(content, "privacy_bn", "গোপনীয়তা নীতি — বাংলা", false, true)
+        field(content, "about_en", "About College — English", false, true)
+        field(content, "about_bn", "কলেজ পরিচিতি — বাংলা", false, true)
+        field(content, "help_en", "Help & Support — English", false, true)
+        field(content, "help_bn", "সহায়তা — বাংলা", false, true)
+        field(content, "faq_en", "FAQ — English", false, true)
+        field(content, "faq_bn", "সাধারণ জিজ্ঞাসা — বাংলা", false, true)
+        field(content, "support_phone", "Support phone number")
+        field(content, "support_email", "Support email")
+        field(content, "feedback_email", "Feedback email")
+        field(content, "latest_version", "Latest app version (e.g. 2.2.6)")
+        field(content, "update_url", "Update download URL")
+        action(content, "Load Information & Support Content") { loadSiteSettings() }
+        action(content, "Save Information & Support Content") { saveInformationContent() }
 
         section(content, "BNCC / Scouts Members")
         val memberType = Spinner(this).apply {
@@ -244,13 +293,39 @@ class AdminDashboardActivity : AppCompatActivity() {
         }
     }
 
-    private fun section(parent: LinearLayout, title: String) { parent.addView(TextView(this).apply { text = title; textSize = 18f; setTextColor(0xFF173B62.toInt()); setTypeface(null, 1); setPadding(0, 22, 0, 8) }) }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun section(parent: LinearLayout, title: String) {
+        parent.addView(TextView(this).apply {
+            text = title; textSize = 17f; setTextColor(0xFF173B62.toInt()); setTypeface(null, 1)
+            setPadding(0, dp(22), 0, dp(9)); includeFontPadding = true
+            maxLines = 3; isSingleLine = false; setLineSpacing(dp(2).toFloat(), 1f)
+        }, LinearLayout.LayoutParams(-1, -2))
+    }
     private fun field(parent: LinearLayout, key: String, hint: String, password: Boolean = false, multi: Boolean = false) {
-        val e = EditText(this).apply { this.hint = hint; inputType = if (password) 129 else if (multi)  textMultiLineType() else 1; if (multi) minLines = 3 }
-        val lp = LinearLayout.LayoutParams(-1, if (multi) 100 else 52); lp.bottomMargin = 8; parent.addView(e, lp); input[key] = e
+        val e = EditText(this).apply {
+            this.hint = hint
+            inputType = if (password) 129 else if (multi) textMultiLineType() else 1
+            if (multi) { minLines = 3; maxLines = 6; gravity = android.view.Gravity.TOP or android.view.Gravity.START }
+            else { minLines = 1; maxLines = 2; isSingleLine = false }
+            includeFontPadding = true; setPadding(dp(12), dp(10), dp(12), dp(10))
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        val lp = LinearLayout.LayoutParams(-1, if (multi) dp(112) else dp(60))
+        lp.bottomMargin = dp(9); parent.addView(e, lp); input[key] = e
     }
     private fun textMultiLineType() = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-    private fun action(parent: LinearLayout, label: String, work: () -> Unit) { val b = Button(this).apply { text = label; isAllCaps = false; setTextColor(-1); setBackgroundColor(0xFF173B62.toInt()) }; val lp = LinearLayout.LayoutParams(-1, 50); lp.bottomMargin = 5; parent.addView(b, lp); b.setOnClickListener { work() } }
+    private fun action(parent: LinearLayout, label: String, work: () -> Unit) {
+        val b = Button(this).apply {
+            text = label; isAllCaps = false; setTextColor(-1); setBackgroundColor(0xFF173B62.toInt())
+            minHeight = dp(54); minimumHeight = dp(54); minLines = 1; maxLines = 3
+            isSingleLine = false; gravity = android.view.Gravity.CENTER
+            includeFontPadding = true; setPadding(dp(12), dp(8), dp(12), dp(8))
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        val lp = LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(7)
+        parent.addView(b, lp); b.setOnClickListener { work() }
+    }
     private fun value(key: String) = input[key]?.text?.toString()?.trim().orEmpty()
     private fun runTask(block: suspend () -> String, success: String) {
         status.text = "Processing…"
@@ -442,7 +517,10 @@ class AdminDashboardActivity : AppCompatActivity() {
                 val keys = listOf(
                     "principal_name", "principal_designation", "principal_phone", "principal_email", "principal_photo_url",
                     "college_name", "college_tagline", "college_address", "college_phone", "college_email",
-                    "college_eiin", "college_code", "college_established", "college_about"
+                    "college_eiin", "college_code", "college_established", "college_about",
+                    "terms_en", "terms_bn", "privacy_en", "privacy_bn", "about_en", "about_bn",
+                    "help_en", "help_bn", "faq_en", "faq_bn", "support_phone", "support_email",
+                    "feedback_email", "latest_version", "update_url"
                 )
                 keys.forEach { key -> input[key]?.setText(values[key].orEmpty()) }
                 status.text = "Current college and principal settings loaded."
@@ -461,6 +539,20 @@ class AdminDashboardActivity : AppCompatActivity() {
             values.forEach { (key, inputKey) -> SupabaseRepository.setSiteSetting(sessions.accessToken(), key, value(inputKey), "College app content") }
             "saved"
         }, "College content settings saved")
+    }
+
+    private fun saveInformationContent() {
+        val keys = listOf(
+            "terms_en", "terms_bn", "privacy_en", "privacy_bn", "about_en", "about_bn",
+            "help_en", "help_bn", "faq_en", "faq_bn", "support_phone", "support_email",
+            "feedback_email", "latest_version", "update_url"
+        )
+        runTask({
+            keys.forEach { key ->
+                SupabaseRepository.setSiteSetting(sessions.accessToken(), key, value(key), "Bilingual app information and support content")
+            }
+            "saved"
+        }, "App information and support content saved")
     }
 
     private fun createStudent() {

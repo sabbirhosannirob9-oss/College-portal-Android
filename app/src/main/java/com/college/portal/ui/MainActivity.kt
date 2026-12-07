@@ -13,6 +13,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.activity.OnBackPressedCallback
+import android.widget.Toast
 import com.college.portal.R
 import com.college.portal.data.SupabaseRepository
 import com.college.portal.databinding.ActivityMainBinding
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     lateinit var binding: ActivityMainBinding
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var lastHomeBackAt = 0L
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -48,6 +51,22 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PermissionChecker.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.bottomNavigation.selectedItemId != R.id.nav_home) {
+                    binding.bottomNavigation.selectedItemId = R.id.nav_home
+                    lastHomeBackAt = 0L
+                    return
+                }
+                val now = System.currentTimeMillis()
+                if (now - lastHomeBackAt <= 2000L) {
+                    finishAffinity()
+                } else {
+                    lastHomeBackAt = now
+                    Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             val fragment: Fragment = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
@@ -76,6 +95,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("return_to_home", false)) {
+            binding.bottomNavigation.selectedItemId = R.id.nav_home
+            lastHomeBackAt = 0L
+        }
+    }
+
     fun selectTab(menuItemId: Int) { binding.bottomNavigation.selectedItemId = menuItemId }
     private fun loadFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, fragment).commit()
