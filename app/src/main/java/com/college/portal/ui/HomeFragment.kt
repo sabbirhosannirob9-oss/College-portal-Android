@@ -1,3 +1,4 @@
+
 package com.college.portal.ui
 
 import android.content.Intent
@@ -44,20 +45,27 @@ class HomeFragment : Fragment() {
 
         if (isGuest) {
             binding.tvWelcomeName.text = "Welcome, Guest Visitor"
-            binding.tvHeaderMeta.text = "Public Access • Schedule & Results Enabled"
+            binding.tvHeaderMeta.text =
+                "Public Access • Schedule & Results Enabled"
             binding.tvHeaderInitials.text = "GV"
         } else {
             binding.tvWelcomeName.text = "Welcome, ${student.fullName}"
-            binding.tvHeaderMeta.text = "ID: ${student.studentId} • ${student.groupStream}"
+            binding.tvHeaderMeta.text =
+                "ID: ${student.studentId} • ${student.groupStream}"
+
             val initials = student.fullName.split(" ")
                 .mapNotNull { it.firstOrNull()?.toString() }
                 .take(2)
                 .joinToString("")
                 .uppercase()
+
             binding.tvHeaderInitials.text = initials.ifEmpty { "ST" }
         }
 
-        val dateFormat = SimpleDateFormat("EEEE, MMM dd, yyyy", Locale.getDefault())
+        val dateFormat = SimpleDateFormat(
+            "EEEE, MMM dd, yyyy",
+            Locale.getDefault()
+        )
         binding.tvHeaderDate.text = dateFormat.format(Date())
 
         if (!student.photoUrl.isNullOrBlank()) {
@@ -67,14 +75,26 @@ class HomeFragment : Fragment() {
                 .into(binding.ivHeaderAvatar)
         }
 
-        binding.cardAboutCollege.setOnClickListener { openActivityDetail("about_college") }
-        binding.cardBncc.setOnClickListener { openActivityDetail("bncc") }
-        binding.cardRoverScout.setOnClickListener { openActivityDetail("rover_scout") }
-        binding.cardCampusGallery.setOnClickListener { openActivityDetail("campus_gallery") }
+        binding.cardAboutCollege.setOnClickListener {
+            openActivityDetail("about_college")
+        }
+
+        binding.cardBncc.setOnClickListener {
+            openActivityDetail("bncc")
+        }
+
+        binding.cardRoverScout.setOnClickListener {
+            openActivityDetail("rover_scout")
+        }
+
+        binding.cardCampusGallery.setOnClickListener {
+            openActivityDetail("campus_gallery")
+        }
 
         binding.tvViewAllSchedule.setOnClickListener {
             (activity as? MainActivity)?.selectTab(R.id.nav_schedule)
         }
+
         binding.tvViewAllNotices.setOnClickListener {
             (activity as? MainActivity)?.selectTab(R.id.nav_notices)
         }
@@ -83,9 +103,13 @@ class HomeFragment : Fragment() {
     }
 
     private fun openActivityDetail(slug: String) {
-        val intent = Intent(requireContext(), ActivityDetailActivity::class.java).apply {
+        val intent = Intent(
+            requireContext(),
+            ActivityDetailActivity::class.java
+        ).apply {
             putExtra(ActivityDetailActivity.EXTRA_SLUG, slug)
         }
+
         startActivity(intent)
     }
 
@@ -98,19 +122,25 @@ class HomeFragment : Fragment() {
                     DemoDataProvider.getDemoRoutines(groupStream)
                 }
 
-                val todayName = SimpleDateFormat("EEEE", Locale.ENGLISH).format(Date())
+                val todayName = SimpleDateFormat(
+                    "EEEE",
+                    Locale.ENGLISH
+                ).format(Date())
+
                 val todayClasses = routines.filter {
                     it.dayOfWeek.equals(todayName, ignoreCase = true)
-                }.ifEmpty { routines.take(3) }
-
-                binding.tvTodayScheduleContent.text = if (todayClasses.isEmpty()) {
-                    "No classes scheduled for today."
-                } else {
-                    todayClasses.joinToString("
-") {
-                        "• ${it.timeSlot}: ${it.subjectName} (${it.roomNumber})"
-                    }
+                }.ifEmpty {
+                    routines.take(3)
                 }
+
+                binding.tvTodayScheduleContent.text =
+                    if (todayClasses.isEmpty()) {
+                        "No classes scheduled for today."
+                    } else {
+                        todayClasses.joinToString("\n") {
+                            "• ${it.timeSlot}: ${it.subjectName} (${it.roomNumber})"
+                        }
+                    }
 
                 val notices = if (RetrofitClient.isSupabaseConfigured) {
                     RetrofitClient.supabaseService.getNotices()
@@ -118,19 +148,21 @@ class HomeFragment : Fragment() {
                     DemoDataProvider.getDemoNotices()
                 }
 
-                binding.tvLatestNoticeContent.text = if (notices.isEmpty()) {
-                    "No recent campus notices."
-                } else {
-                    notices.take(2).joinToString("
-
-") {
-                        "📌 ${it.title}
-${it.body.take(90)}..."
+                binding.tvLatestNoticeContent.text =
+                    if (notices.isEmpty()) {
+                        "No recent campus notices."
+                    } else {
+                        notices.take(2).joinToString("\n\n") {
+                            "📌 ${it.title}\n${it.body.take(90)}..."
+                        }
                     }
-                }
+
             } catch (e: Exception) {
-                binding.tvTodayScheduleContent.text = "Unable to sync schedule right now."
-                binding.tvLatestNoticeContent.text = "Unable to sync notices right now."
+                binding.tvTodayScheduleContent.text =
+                    "Unable to sync schedule right now."
+
+                binding.tvLatestNoticeContent.text =
+                    "Unable to sync notices right now."
             }
         }
     }
