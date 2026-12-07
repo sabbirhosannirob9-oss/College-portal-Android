@@ -13,8 +13,8 @@ android {
         applicationId "com.college.portal"
         minSdk 24
         targetSdk 34
-        versionCode 6
-        versionName "2.2.3"
+        versionCode 8
+        versionName "2.2.6"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -39,7 +39,20 @@ android {
     buildFeatures {
         viewBinding true
     }
+
+    // Use the college's real logo as the launcher icon when logo1.png is present.
+    // The vector fallback in mipmap-anydpi keeps builds working if the image is omitted.
+    sourceSets {
+        main.res.srcDir("$buildDir/generated/res/collegeLauncher")
+    }
 }
+
+tasks.register("copyCollegeLogoToLauncherIcon", Copy) {
+    from("src/main/assets/logo/logo1.png")
+    into("$buildDir/generated/res/collegeLauncher/mipmap-xxxhdpi")
+    rename { "ic_launcher.png" }
+}
+preBuild.dependsOn("copyCollegeLogoToLauncherIcon")
 
 dependencies {
 
