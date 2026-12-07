@@ -1,3 +1,93 @@
-# Native Android College Management & Student Portal App (v2)
+# Fulbariya College Portal — Native Android
 
-Includes **Student Portal**, **Admin Control Panel**, and **Guest Mode** (with full Schedule & Dynamic Marksheet/PDF access), styled with Soft Off-White (`#F5F7FA`), Multi-stop Orange Gradients, and Android 12+ Glassmorphism.
+**Package:** `com.college.portal`  
+**Firebase project:** `collegeapp-87a53`  
+**Minimum Android:** 7.0 (API 24)  
+**Target / Compile SDK:** 34  
+**Language:** Kotlin + XML Views (native Android; no WebView)
+
+## Implemented app modules
+
+- Edge-to-edge three-slide onboarding. It loads the college photos and logo from Android assets; if an image is missing, it uses a gradient fallback.
+- Supabase Auth email/password sign-in for Students and Admins. Student accounts are verified through the `get-student-profile` Edge Function; Admins are checked against the active `admins` record and `admin` / `super_admin` role.
+- Guest browsing, student registration request flow, and local session persistence.
+- Home dashboard, public notices, class routines, published HSC/BM result lookup, QR digital student ID, and PDF marksheet export.
+- About College, BNCC, Scouts, gallery, news, and events data views.
+- Admin tools for creating student accounts, reviewing registration requests, publishing notices, adding class routine slots, updating principal and department-head details, managing BNCC/Scouts members and gallery entries, publishing news/events, and sending FCM notifications.
+- Cloudinary unsigned image/PDF upload using the college preset.
+- Firebase Cloud Messaging device registration and notification display.
+
+## Firebase configuration
+
+The supplied Firebase configuration is stored at `app/google-services.json`. Its package name matches `com.college.portal`. Do not replace it with a config for another Android package.
+
+## Supabase configuration
+
+The app uses the existing project URL and publishable key in `app/src/main/java/com/college/portal/Constants.kt`. The publishable key is safe to ship in the Android app; **never add a service-role key, database password, or Firebase service-account JSON to the app**.
+
+The app requires the Edge Functions and RPC contracts documented in `backend/EDGE_FUNCTIONS.md`. The `get-student-profile` function source is included at `supabase/functions/get-student-profile/index.ts`.
+
+### SQL
+
+`backend/complete_database.sql` is the consolidated SQL reference. Its active opening section is a non-destructive migration for the existing project and adds the published-result RPC. The later archived sections are wrapped in a block comment and must not be executed; they preserve the previously generated fresh-database SQL and incompatible demo SQL for history. The fresh-database setup was not verified as the exact SQL executed on the live project.
+
+**Do not reset or drop the existing Supabase database.** Export the current live schema and data before making structural changes. The active result RPC expects the existing `students`, `results`, `result_details`, `subjects`, and `exams` columns described in the SQL reference.
+
+## Cloudinary
+
+The admin screen uploads images and PDFs using:
+
+- Cloud name: `awxusvtg`
+- Unsigned preset: `college_unsigned`
+- Folder: `fulbariya-college`
+
+The preset must be enabled for unsigned uploads in Cloudinary. The app stores only the returned secure URL in Supabase.
+
+## Onboarding assets
+
+Copy the official files to these exact locations:
+
+```text
+app/src/main/assets/logo/logo1.png
+app/src/main/assets/onboarding/image1.jpg
+app/src/main/assets/onboarding/image2.jpg
+app/src/main/assets/onboarding/image3.jpg
+```
+
+The uploaded ZIP did not contain the real logo or three onboarding photos, so the app includes fallback artwork rather than fabricated college photos.
+
+## Build
+
+Open the root folder in Android Studio and build the `app` module. Java 17 is required. GitHub Actions builds the debug APK using the repository workflow.
+
+## Important integration notes
+
+- Student login uses the email registered in Supabase Auth. A roll number alone cannot authenticate against Supabase Auth unless a secure roll-to-email resolver is deployed server-side.
+- Students must be linked to `students.auth_user_id` and `students.is_active=true`; otherwise access is denied.
+- The results screen displays only published HSC/BM results returned by the secure RPC.
+- Admin permissions are enforced by Supabase RLS and Edge Functions, not by hiding buttons in the app.
+- The repository does not include the real onboarding image assets; add them as listed above.
+
+
+## Teacher profile cards migration
+
+To enable the swipeable teacher profile carousel and admin CRUD, run `backend/migrations/teacher_profiles.sql` once in the existing Supabase project's SQL Editor. This migration is additive and does not reset or delete existing tables. The app reads active teacher profiles ordered by `sort_order`, and admins can create, edit, and delete profiles from the Admin Dashboard. Photos are selected from the device, uploaded through the configured Cloudinary unsigned preset, and the returned HTTPS URL is stored in Supabase.
+
+Teacher profile fields: full name, designation, department, qualification, subject, phone, email, photo URL, display order, active status.
+
+
+## College website source details
+
+The app's initial institution settings are seeded from the user-supplied `https://fulbariya-college.pages.dev/` website: institution name, EIIN 111516, college code 5215, establishment year 1972, National University affiliation, Fulbaria/Mymensingh address, office contact details, and the principal name/contact displayed on that site. These are defaults only; the Admin Dashboard can edit the college and principal settings. No individual teacher roster or teacher photo was fabricated.
+
+## Update notes (v2.2.0)
+
+- Added swipeable teacher / department-head profile cards with portrait, designation, department, qualification, subject and contact details.
+- Added swipeable BNCC and Rover Scouts member cards.
+- Added admin create/edit/delete and display ordering for teacher profiles.
+- Added admin load/edit/hide/restore tools for existing gallery, news, events, BNCC, Scouts, department heads, notices, routine headers, quick cards and departments.
+- Added admin-loadable/editable college and principal settings; the home screen tagline and About page institution details read these settings.
+- Cloudinary uploads now use content-specific folders under `fulbariya-college/`, keep the returned HTTPS URL in Supabase, and accept image/PDF types with a 10 MB cap.
+- Run `backend/migrations/teacher_profiles.sql` once before using the new teacher directory. This is an additive migration; do not run legacy archived SQL files against the live database.
+
+Build verification note: this workspace did not have a Gradle executable or Gradle wrapper, so a full Android Gradle build could not be run here. XML files were parsed successfully and Kotlin syntax was checked, but this ZIP must still be built in Android Studio / GitHub Actions before release.
