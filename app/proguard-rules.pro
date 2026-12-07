@@ -1,1 +1,1 @@
-
+-keep class com.college.portal.model.** { *; }
