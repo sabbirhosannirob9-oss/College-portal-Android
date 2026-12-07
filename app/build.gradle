@@ -63,6 +63,10 @@ dependencies {
     // Lightweight HTTP client for Supabase Auth, REST, Edge Functions and Cloudinary
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 
+    // Retrofit compatibility for API service interfaces retained in older GitHub checkouts
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+
     // Glide Image Loading
     implementation 'com.github.bumptech.glide:glide:4.16.0'
 
