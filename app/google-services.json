@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "437566893015",
+    "project_id": "collegeapp-87a53",
+    "storage_bucket": "collegeapp-87a53.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:437566893015:android:eb4d5cbdd051512d457992",
+        "android_client_info": {
+          "package_name": "com.college.portal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBEmycs4moIMk7mOC9ywQt3--xObHfP-C0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
