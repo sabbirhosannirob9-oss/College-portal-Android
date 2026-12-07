@@ -1,17 +1,36 @@
+
 pluginManagement {
     repositories {
         google()
+
+        maven {
+            url 'https://maven-central-asia.storage-download.googleapis.com/maven2/'
+        }
+
         mavenCentral()
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+
     repositories {
         google()
+
+        // Google Asia Pacific Maven Central Mirror
+        maven {
+            url 'https://maven-central-asia.storage-download.googleapis.com/maven2/'
+        }
+
         mavenCentral()
-        maven { url 'https://jitpack.io' }
+
+        maven {
+            url 'https://jitpack.io'
+        }
     }
 }
+
 rootProject.name = "CollegePortal"
+
 include ':app'
