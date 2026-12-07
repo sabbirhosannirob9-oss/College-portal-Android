@@ -1,1 +1,89 @@
+package com.college.portal.ui
 
+import android.content.Intent
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import com.bumptech.glide.Glide
+import com.college.portal.R
+import com.college.portal.databinding.FragmentProfileBinding
+import com.college.portal.util.QrCodeGenerator
+import com.college.portal.util.SessionManager
+
+class ProfileFragment : Fragment() {
+
+    private var _binding: FragmentProfileBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentProfileBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val sessionManager = SessionManager(requireContext())
+        if (sessionManager.isGuest()) {
+            binding.cardGuestPrompt.visibility = View.VISIBLE
+            binding.cardDigitalId.visibility = View.GONE
+            binding.btnLogout.text = "Exit Guest Mode"
+        } else {
+            binding.cardGuestPrompt.visibility = View.GONE
+            binding.cardDigitalId.visibility = View.VISIBLE
+            binding.btnLogout.text = "Sign Out"
+
+            val student = sessionManager.getStudent()
+            binding.tvIdCardName.text = student.fullName
+            binding.tvIdCardGroupBadge.text = "${student.groupStream} Group/Trade"
+            binding.tvIdCardRoll.text = "Student ID / Roll: ${student.studentId}"
+            binding.tvIdCardSession.text = "Session: ${student.sessionYear} • ${student.classYear}"
+            binding.tvIdCardBloodPhone.text =
+                "Blood: ${student.bloodGroup} • Phone: ${student.phone}"
+
+            if (!student.photoUrl.isNullOrBlank()) {
+                Glide.with(this)
+                    .load(student.photoUrl)
+                    .placeholder(R.drawable.ic_profile)
+                    .circleCrop()
+                    .into(binding.ivIdCardPhoto)
+            } else {
+                binding.ivIdCardPhoto.setImageResource(R.drawable.ic_profile)
+            }
+
+            val qrPayload =
+                "STUDENT_ID:${student.studentId}|NAME:${student.fullName}|GROUP:${student.groupStream}"
+            val qrBitmap = QrCodeGenerator.generateQrBitmap(qrPayload, 512)
+            if (qrBitmap != null) {
+                binding.ivQrCode.setImageBitmap(qrBitmap)
+            }
+        }
+
+        binding.btnGuestGoLogin.setOnClickListener {
+            sessionManager.clearSession()
+            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+        }
+
+        binding.btnLogout.setOnClickListener {
+            sessionManager.clearSession()
+            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}
