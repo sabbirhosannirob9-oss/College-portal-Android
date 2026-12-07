@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import android.util.TypedValue
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
@@ -44,27 +45,40 @@ class OnboardingActivity : AppCompatActivity() {
         frame.addView(background, FrameLayout.LayoutParams(-1, -1))
         val overlay = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x22101D30, 0xDD071321.toInt(), 0xFF071321.toInt())) }
         frame.addView(overlay, FrameLayout.LayoutParams(-1, -1))
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.BOTTOM; setPadding(28, 70, 28, 45) }
+
+        // Scrollable content keeps Skip / Get Started reachable on short screens
+        // and when Android's system navigation area consumes extra height.
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+        }
         val logo = ImageView(this).apply { setImageResource(com.college.portal.R.drawable.ic_college_logo); setColorFilter(Color.WHITE); scaleType = ImageView.ScaleType.FIT_CENTER }
         try { assets.open("logo/logo1.png").use { logo.setImageBitmap(BitmapFactory.decodeStream(it)); logo.clearColorFilter() } } catch (_: Exception) { }
-        content.addView(logo, LinearLayout.LayoutParams(76, 76).apply { bottomMargin = 18 })
+        content.addView(logo, LinearLayout.LayoutParams(dp(76), dp(76)).apply { bottomMargin = dp(14) })
         content.addView(TextView(this).apply { text = "ফুলবাড়ীয়া কলেজ, ময়মনসিংহ"; textSize = 23f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD })
-        title = TextView(this).apply { textSize = 25f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; setPadding(0, 28, 0, 12) }
+        title = TextView(this).apply { textSize = 25f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(22), 0, dp(10)) }
         content.addView(title)
-        description = TextView(this).apply { textSize = 16f; setTextColor(0xFFE0E8F2.toInt()); setLineSpacing(5f, 1f) }
+        description = TextView(this).apply { textSize = 16f; setTextColor(0xFFE0E8F2.toInt()); setLineSpacing(dp(4).toFloat(), 1f) }
         content.addView(description)
-        indicator = TextView(this).apply { textSize = 14f; setTextColor(0xFFB8C9DA.toInt()); setPadding(0, 26, 0, 20) }
+        indicator = TextView(this).apply { textSize = 14f; setTextColor(0xFFB8C9DA.toInt()); setPadding(0, dp(20), 0, dp(16)) }
         content.addView(indicator)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val skip = Button(this).apply { text = "Skip"; isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { setColor(0x334A6079); cornerRadius = 18f } }
-        actions.addView(skip, LinearLayout.LayoutParams(0, 54, 1f).apply { rightMargin = 10 })
-        next = Button(this).apply { isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { setColor(0xFFB46A36.toInt()); cornerRadius = 18f } }
-        actions.addView(next, LinearLayout.LayoutParams(0, 54, 2f))
+        val skip = Button(this).apply { text = "Skip"; isAllCaps = false; setTextColor(Color.WHITE); minHeight = dp(52); background = GradientDrawable().apply { setColor(0x334A6079); cornerRadius = dp(18).toFloat() } }
+        actions.addView(skip, LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(10) })
+        next = Button(this).apply { isAllCaps = false; setTextColor(Color.WHITE); minHeight = dp(52); background = GradientDrawable().apply { setColor(0xFFB46A36.toInt()); cornerRadius = dp(18).toFloat() } }
+        actions.addView(next, LinearLayout.LayoutParams(0, dp(52), 2f))
         content.addView(actions)
-        frame.addView(content, FrameLayout.LayoutParams(-1, -1))
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(28, bars.top + 70, 28, bars.bottom + 45)
+        scroll.addView(content, ScrollView.LayoutParams(-1, -1))
+        frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(0, safe.top + dp(12), 0, safe.bottom + dp(12))
             insets
         }
         setContentView(frame)
@@ -81,6 +95,7 @@ class OnboardingActivity : AppCompatActivity() {
         indicator.text = "●  ".repeat(index + 1) + "○  ".repeat(2 - index)
         next.text = if (index == 2) "Start Journey" else "Continue"
     }
+    private fun dp(value: Int): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
     private fun finishOnboarding() { SessionManager(this).setOnboardingDone(); openLogin() }
     private fun openLogin() { startActivity(Intent(this, LoginActivity::class.java)); finish() }
 }
