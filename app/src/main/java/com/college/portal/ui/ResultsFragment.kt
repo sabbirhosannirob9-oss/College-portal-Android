@@ -1,5 +1,6 @@
 package com.college.portal.ui
 
+import android.graphics.Color\nimport android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -11,122 +12,106 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.college.portal.adapter.SubjectMarkAdapter
+import com.college.portal.data.SupabaseRepository
 import com.college.portal.databinding.FragmentResultsBinding
 import com.college.portal.model.StudentResultData
-import com.college.portal.data.SupabaseRepository
 import com.college.portal.util.MarksheetPdfGenerator
 import com.college.portal.util.SessionManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ResultsFragment : Fragment() {
-
     private var _binding: FragmentResultsBinding? = null
     private val binding get() = _binding!!
     private lateinit var subjectAdapter: SubjectMarkAdapter
     private var currentResult: StudentResultData? = null
+    private var examSheets: List<String> = emptyList()
+    private var loading = false
 
-    private val examOptions = listOf("1st Terminal", "2nd Terminal", "Test", "Final")
-    private val groupOptions = listOf("Science", "Humanities", "Business Studies", "BMT")
-    private val classOptions = listOf("HSC 1st Year", "HSC 2nd Year", "HSC", "BMT")
-    private val branchOptions = listOf("HSC", "BM")
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentResultsBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val sessionManager = SessionManager(requireContext())
-        val isGuest = sessionManager.isGuest()
-        val student = sessionManager.getStudent()
+        val session = SessionManager(requireContext())
+        val guest = session.isGuest()
+        val student = session.getStudent()
 
-        binding.spinnerExam.adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
-            examOptions
-        )
-        binding.spinnerGroup.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, groupOptions)
-        binding.spinnerClass.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, classOptions)
-        binding.spinnerBranch.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, branchOptions)
-
-        val defaultRoll = if (isGuest) "" else student.studentId
-        val defaultGroup = if (isGuest) "Science" else student.groupStream
-
-        binding.etSearchRoll.setText(defaultRoll)
-        if (!isGuest) binding.etSearchYear.setText(student.sessionYear)
-        val classIdx = classOptions.indexOfFirst { it.equals(student.classYear, true) }
-        if (!isGuest && classIdx >= 0) binding.spinnerClass.setSelection(classIdx)
-        val branchIdx = branchOptions.indexOfFirst { it.equals(if (student.groupStream.equals("BMT", true)) "BM" else "HSC", true) }
-        if (!isGuest && branchIdx >= 0) binding.spinnerBranch.setSelection(branchIdx)
-        val groupIdx = groupOptions.indexOfFirst {
-            it.equals(defaultGroup, ignoreCase = true)
-        }
-        if (groupIdx >= 0) binding.spinnerGroup.setSelection(groupIdx)
-
+        binding.spinnerExam.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, listOf("Loading exams…"))
+        binding.etSearchRoll.setText(if (guest) "" else student.studentId)
         subjectAdapter = SubjectMarkAdapter(emptyList())
-        binding.rvSubjects.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = subjectAdapter
-            addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
-        }
+        binding.rvSubjects.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvSubjects.adapter = subjectAdapter
+        binding.rvSubjects.addItemDecoration(DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL))
 
         binding.btnFetchResult.setOnClickListener {
             val roll = binding.etSearchRoll.text?.toString()?.trim().orEmpty()
-            val selectedGroup = binding.spinnerGroup.selectedItem.toString()
-            val selectedExam = binding.spinnerExam.selectedItem.toString()
-            val selectedClass = binding.spinnerClass.selectedItem.toString()
-            val selectedBranch = binding.spinnerBranch.selectedItem.toString()
-            val selectedYear = binding.etSearchYear.text?.toString()?.trim().orEmpty()
-
-            if (roll.isEmpty()) {
-                Toast.makeText(requireContext(), "Enter a Student Roll", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            if (roll.isBlank()) {
+                Toast.makeText(requireContext(), "শিক্ষার্থীর রোল লিখুন", Toast.LENGTH_SHORT).show()
+            } else if (examSheets.isEmpty()) {
+                Toast.makeText(requireContext(), "পরীক্ষার তালিকা এখনো লোড হয়নি", Toast.LENGTH_SHORT).show()
+            } else {
+                fetchResult(roll, binding.spinnerExam.selectedItem?.toString().orEmpty())
             }
-            fetchResult(roll, selectedGroup, selectedExam, selectedClass, selectedYear, selectedBranch)
         }
 
         binding.btnDownloadPdf.setOnClickListener {
-            val res = currentResult ?: return@setOnClickListener
-            val path = MarksheetPdfGenerator.generateAndSaveMarksheet(requireContext(), res)
-            if (path != null) {
-                Toast.makeText(
-                    requireContext(),
-                    "Marksheet PDF saved to $path",
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                Toast.makeText(
-                    requireContext(),
-                    "Failed to export PDF",
-                    Toast.LENGTH_SHORT
-                ).show()
+            val result = currentResult ?: return@setOnClickListener
+            val safeContext = requireContext().applicationContext
+            binding.btnDownloadPdf.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    MarksheetPdfGenerator.generateAndSaveMarksheet(safeContext, result)
+                }
+                if (_binding != null) {
+                    binding.btnDownloadPdf.isEnabled = true
+                    Toast.makeText(requireContext(), saved?.let { "PDF সংরক্ষিত: $it" } ?: "PDF তৈরি করা যায়নি", Toast.LENGTH_LONG).show()
+                }
             }
         }
 
-        if (defaultRoll.isNotBlank()) fetchResult(defaultRoll, defaultGroup, examOptions.first(), student.classYear.orEmpty(), student.sessionYear, if (student.groupStream.equals("BMT", true)) "BM" else "HSC")
+        loadExamSheets(autoRoll = if (guest) "" else student.studentId)
     }
 
-    private fun fetchResult(roll: String, group: String, exam: String, className: String = "", year: String = "", branch: String = "") {
+    private fun loadExamSheets(autoRoll: String) {
+        if (loading) return
+        loading = true
         binding.progressResult.visibility = View.VISIBLE
-        binding.cardMarksheet.visibility = View.GONE
-
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val result = SupabaseRepository.getPublishedResult(roll, exam, group, className, year, branch)
-                bindMarksheet(result)
-            } catch (e: Exception) {
-                Toast.makeText(
-                    requireContext(),
-                    "Error loading result: ${e.localizedMessage}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
+                val sheets = SupabaseRepository.getGoogleExamSheets()
+                if (_binding == null) return@launch
+                examSheets = sheets
+                binding.spinnerExam.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, sheets)
                 binding.progressResult.visibility = View.GONE
+                if (autoRoll.isNotBlank()) fetchResult(autoRoll, sheets.first())
+            } catch (e: Exception) {
+                if (_binding != null) {
+                    binding.progressResult.visibility = View.GONE
+                    Toast.makeText(requireContext(), e.message ?: "পরীক্ষার তালিকা লোড হয়নি", Toast.LENGTH_LONG).show()
+                }
+            } finally { loading = false }
+        }
+    }
+
+    private fun fetchResult(roll: String, exam: String) {
+        binding.progressResult.visibility = View.VISIBLE
+        binding.cardMarksheet.visibility = View.GONE
+        binding.btnFetchResult.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val result = SupabaseRepository.getGoogleStudentResult(roll, exam)
+                if (_binding != null) bindMarksheet(result)
+            } catch (e: Exception) {
+                if (_binding != null) Toast.makeText(requireContext(), e.message ?: "রেজাল্ট পাওয়া যায়নি", Toast.LENGTH_LONG).show()
+            } finally {
+                if (_binding != null) {
+                    binding.progressResult.visibility = View.GONE
+                    binding.btnFetchResult.isEnabled = true
+                }
             }
         }
     }
@@ -134,14 +119,24 @@ class ResultsFragment : Fragment() {
     private fun bindMarksheet(data: StudentResultData) {
         currentResult = data
         binding.cardMarksheet.visibility = View.VISIBLE
+        binding.tvResCollegeName.text = getString(com.college.portal.R.string.college_name)
+        try {
+            requireContext().assets.open("logo/logo1.png").use { stream ->
+                BitmapFactory.decodeStream(stream)?.let { binding.ivResCollegeLogo.setImageBitmap(it) }
+            }
+        } catch (_: Exception) {
+            binding.ivResCollegeLogo.setImageResource(com.college.portal.R.drawable.ic_college_logo)
+        }
+        binding.tvResExamName.text = data.examSheet?.ifBlank { "OFFICIAL ACADEMIC MARKSHEET" } ?: "OFFICIAL ACADEMIC MARKSHEET"
         binding.tvResStudentName.text = data.name
-        binding.tvResStudentMeta.text =
-            "Roll: ${data.roll} • ${data.group} • Session: ${data.session ?: "2025-2026"}"
+        binding.tvResStudentMeta.text = "Roll: ${data.roll} • ${data.group} • Session: ${data.session.orEmpty()}"
         binding.tvResStatusBadge.text = data.status.uppercase()
+        val passed = data.status.contains("PASS", true) && !data.status.contains("FAIL", true)
+        binding.tvResStatusBadge.setTextColor(Color.WHITE)
+        binding.tvResStatusBadge.setBackgroundColor(if (passed) Color.rgb(22, 163, 74) else Color.rgb(220, 38, 38))
         binding.tvResTotal.text = data.total
         binding.tvResGpaNo4th.text = data.gpaWithout4th ?: data.gpa
         binding.tvResFinalGpa.text = data.gpa
-
         subjectAdapter.updateData(data.subjects)
     }
 

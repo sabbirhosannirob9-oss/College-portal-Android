@@ -93,9 +93,20 @@ class MainActivity : AppCompatActivity() {
                         session.updateTokens(refreshed.accessToken, refreshed.refreshToken)
                         FcmRegistrar.register(this@MainActivity, refreshed.accessToken)
                     } catch (e: Exception) {
-                        session.clearSession()
-                        startActivity(android.content.Intent(this@MainActivity, LoginActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                        finish(); return@launch
+                        val message = e.message.orEmpty()
+                        val authExpired = message.contains("401") ||
+                            message.contains("invalid refresh token", true) ||
+                            message.contains("refresh token not found", true) ||
+                            message.contains("invalid grant", true)
+                        if (authExpired) {
+                            session.clearSession()
+                            startActivity(android.content.Intent(this@MainActivity, LoginActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                            finish()
+                            return@launch
+                        } else {
+                            // Keep the locally cached session during temporary network outages.
+                            Toast.makeText(this@MainActivity, "Offline mode: session refresh হয়নি। ইন্টারনেট পেলে আবার চেষ্টা হবে।", Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
                 try {
@@ -123,17 +134,35 @@ class MainActivity : AppCompatActivity() {
 
     fun selectTab(menuItemId: Int) { binding.bottomNavigation.selectedItemId = menuItemId }
     private fun loadFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, fragment).commitNow()
-        val fragmentRoot = supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view
-        fragmentRoot?.setBackgroundColor(themeBackgroundColor)
-        fragmentRoot?.let { applyThemeButtons(it) }
+        if (isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return
+        try {
+            supportFragmentManager.beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.fragmentContainer, fragment)
+                .commitNow()
+            val fragmentRoot = supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view
+            fragmentRoot?.setBackgroundColor(themeBackgroundColor)
+            fragmentRoot?.let { applyThemeButtons(it) }
+        } catch (_: IllegalStateException) {
+            // A late UI event after state save should be ignored rather than crash the activity.
+        }
     }
 
     private fun applyThemeButtons(view: android.view.View) {
-        if (view is com.google.android.material.card.MaterialCardView) view.setCardBackgroundColor(themeCardColor)
+        if (view is com.google.android.material.card.MaterialCardView) {
+            val profileWhiteCards = setOf(R.id.cardGuestPrompt, R.id.cardDigitalId, R.id.cardAppInformation)
+            if (view.id !in profileWhiteCards) view.setCardBackgroundColor(themeCardColor)
+        }
         if (view is Button) {
-            view.backgroundTintList = ColorStateList.valueOf(themeButtonColor)
-            view.setTextColor(themeButtonTextColor)
+            val profileInfoButtons = setOf(
+                R.id.btnAboutCollege, R.id.btnTerms, R.id.btnPrivacy, R.id.btnHelp,
+                R.id.btnFaq, R.id.btnContact, R.id.btnReportProblem, R.id.btnDeveloperInfo,
+                R.id.btnAppVersion
+            )
+            if (view.id !in profileInfoButtons) {
+                view.backgroundTintList = ColorStateList.valueOf(themeButtonColor)
+                view.setTextColor(themeButtonTextColor)
+            }
         }
         if (view is ViewGroup) for (i in 0 until view.childCount) applyThemeButtons(view.getChildAt(i))
     }

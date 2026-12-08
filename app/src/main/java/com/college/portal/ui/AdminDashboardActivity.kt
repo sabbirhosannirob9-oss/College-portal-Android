@@ -577,55 +577,55 @@ class AdminDashboardActivity : AppCompatActivity() {
 
     private fun saveTeacher() {
         if (value("teacher_name").isBlank()) { status.text = "Teacher name দিন।"; return }
-        val data = JSONObject().put("full_name", value("teacher_name"))
-            .put("designation", value("teacher_designation")).put("department", value("teacher_department"))
-            .put("qualification", value("teacher_qualification")).put("subject", value("teacher_subject"))
-            .put("phone", value("teacher_phone")).put("email", value("teacher_email"))
-            .put("image_url", value("teacher_image")).put("sort_order", value("teacher_order").toIntOrNull() ?: 0)
+        val data = JSONObject()
+            .put("head_name", value("teacher_name"))
+            .put("designation", value("teacher_designation"))
+            .put("department_name", value("teacher_department"))
+            .put("phone", value("teacher_phone"))
+            .put("email", value("teacher_email"))
+            .put("image_url", value("teacher_image"))
+            .put("sort_order", value("teacher_order").toIntOrNull() ?: 0)
             .put("is_active", true)
         val id = value("teacher_id").toLongOrNull()
         runTask({
-            if (id != null && id > 0) SupabaseRepository.updateManagedRow(sessions.accessToken(), "teacher_profiles", id, data)
-            else SupabaseRepository.insertManagedRow(sessions.accessToken(), "teacher_profiles", data)
-        }, if (id != null) "Teacher profile updated" else "Teacher profile created")
+            SupabaseRepository.saveDepartmentHead(sessions.accessToken(), id, data)
+        }, if (id != null) "Department head updated" else "Department head created")
     }
 
     private fun loadTeachers() {
-        status.text = "Loading teacher profiles…"
+        status.text = "Loading department heads…"
         lifecycleScope.launch {
             try {
-                val rows = SupabaseRepository.getTableRows("teacher_profiles", sessions.accessToken())
-                if (rows.length() == 0) { status.text = "No teacher profiles found. Add the first teacher above."; return@launch }
+                val rows = SupabaseRepository.getTableRows("department_heads", sessions.accessToken())
+                if (rows.length() == 0) { status.text = "No department heads found. Add the first profile above."; return@launch }
                 val labels = (0 until rows.length()).map { i ->
                     val r = rows.getJSONObject(i)
-                    "#${r.optString("id")} • ${r.optString("full_name")} — ${r.optString("department")}"
+                    "#${r.optString("id")} • ${r.optString("head_name")} — ${r.optString("department_name")}"
                 }.toTypedArray()
-                AlertDialog.Builder(this@AdminDashboardActivity).setTitle("Select a teacher to edit")
+                AlertDialog.Builder(this@AdminDashboardActivity).setTitle("Select a department head to edit")
                     .setItems(labels) { _, index ->
                         val r = rows.getJSONObject(index)
                         input["teacher_id"]?.setText(r.optString("id"))
-                        input["teacher_name"]?.setText(r.optString("full_name"))
+                        input["teacher_name"]?.setText(r.optString("head_name"))
                         input["teacher_designation"]?.setText(r.optString("designation"))
-                        input["teacher_department"]?.setText(r.optString("department"))
-                        input["teacher_qualification"]?.setText(r.optString("qualification"))
-                        input["teacher_subject"]?.setText(r.optString("subject"))
+                        input["teacher_department"]?.setText(r.optString("department_name"))
                         input["teacher_phone"]?.setText(r.optString("phone"))
                         input["teacher_email"]?.setText(r.optString("email"))
                         input["teacher_image"]?.setText(r.optString("image_url"))
                         input["teacher_order"]?.setText(r.optString("sort_order"))
-                        status.text = "Loaded ${r.optString("full_name")}. Edit fields, then Save / Update."
+                        status.text = "Loaded ${r.optString("head_name")}. Edit fields, then Save / Update."
                     }.setNegativeButton("Close", null).show()
-                status.text = "${rows.length()} teacher profiles loaded."
-            } catch (e: Exception) { status.text = e.message ?: "Could not load teachers" }
+                status.text = "${rows.length()} department heads loaded."
+            } catch (e: Exception) { status.text = e.message ?: "Could not load department heads" }
         }
     }
 
     private fun deleteTeacher() {
         val id = value("teacher_id").toLongOrNull()
-        if (id == null || id <= 0) { status.text = "Load a teacher first or enter a valid Teacher ID."; return }
-        AlertDialog.Builder(this).setTitle("Delete teacher profile?")
-            .setMessage("Teacher #$id will be removed from the app's teacher list.")
-            .setPositiveButton("Delete") { _, _ -> runTask({ SupabaseRepository.deleteManagedRow(sessions.accessToken(), "teacher_profiles", id) }, "Teacher profile deleted") }
+        if (id == null || id <= 0) { status.text = "Load a department head first or enter a valid ID."; return }
+        AlertDialog.Builder(this).setTitle("Delete department head?")
+            .setMessage("Department head #$id will be removed from the app.")
+            .setPositiveButton("Delete") { _, _ -> runTask({ SupabaseRepository.deleteManagedRow(sessions.accessToken(), "department_heads", id) }, "Department head deleted") }
             .setNegativeButton("Cancel", null).show()
     }
 
@@ -736,7 +736,7 @@ class AdminDashboardActivity : AppCompatActivity() {
     private fun publishNotice() {
         if (value("notice_title").isBlank() || value("notice_body").isBlank()) { status.text = "Notice title ও details দিন।"; return }
         val url = value("notice_attachment")
-        val data = JSONObject().apply { put("title", value("notice_title")); put("category", value("notice_category").ifBlank { "General" }); put("body", value("notice_body")); put("target_group", value("notice_target").ifBlank { "ALL" }); if (url.isNotBlank()) { put("attachment_url", url); put("attachment_type", if (url.lowercase().contains(".pdf")) "PDF" else "IMAGE") } }
+        val data = JSONObject().apply { put("title", value("notice_title")); put("category", value("notice_category").ifBlank { "General" }); put("body", value("notice_body")); if (url.isNotBlank()) { put("attachment_url", url); put("attachment_type", if (url.lowercase().contains(".pdf")) "PDF" else "IMAGE") } }
         runTask({ SupabaseRepository.createNotice(sessions.accessToken(), data) }, "Notice publish request completed")
     }
     private fun addRoutine() {

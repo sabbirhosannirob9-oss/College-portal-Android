@@ -85,41 +85,23 @@ class ActivityDetailActivity : AppCompatActivity() {
                             r.optString("key").takeIf { it.isNotBlank() }?.let { it to r.optString("value").takeUnless { v -> v == "null" }.orEmpty() }
                         }.toMap()
                         settingMap["college_about"]?.takeIf { it.isNotBlank() }?.let { binding.tvDetailDescription.text = it }
-                        val teacherRows = SupabaseRepository.getTableRows("teacher_profiles", token)
+                        val teacherRows = SupabaseRepository.getTableRows("department_heads", token)
                         val teachers = (0 until teacherRows.length()).mapNotNull { i ->
                             val t = teacherRows.optJSONObject(i) ?: return@mapNotNull null
                             if (t.has("is_active") && !t.optBoolean("is_active", true)) return@mapNotNull null
-                            val name = t.optString("full_name").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
+                            val name = t.optString("head_name").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
                             TeacherProfile(
                                 id = t.optLong("id"), fullName = name,
                                 designation = t.optString("designation").takeUnless { it == "null" }.orEmpty(),
-                                department = t.optString("department").takeUnless { it == "null" }.orEmpty(),
-                                qualification = t.optString("qualification").takeUnless { it == "null" }.orEmpty(),
-                                subject = t.optString("subject").takeUnless { it == "null" }.orEmpty(),
+                                department = t.optString("department_name").takeUnless { it == "null" }.orEmpty(),
+                                qualification = "",
+                                subject = "",
                                 phone = t.optString("phone").takeUnless { it == "null" }.orEmpty(),
                                 email = t.optString("email").takeUnless { it == "null" }.orEmpty(),
                                 imageUrl = t.optString("image_url").takeUnless { it == "null" }.orEmpty(),
                                 sortOrder = t.optInt("sort_order", 0)
                             )
                         }.sortedWith(compareBy<TeacherProfile> { it.sortOrder }.thenBy { it.fullName }).toMutableList()
-                        // Existing department-head records are also shown until the full teacher directory is populated.
-                        val headRows = SupabaseRepository.getTableRows("department_heads", token)
-                        for (i in 0 until headRows.length()) {
-                            val h = headRows.optJSONObject(i) ?: continue
-                            if (!h.optBoolean("is_active", true)) continue
-                            val name = h.optString("head_name").takeIf { it.isNotBlank() && it != "null" } ?: continue
-                            if (teachers.any { it.fullName.equals(name, ignoreCase = true) }) continue
-                            teachers.add(TeacherProfile(
-                                id = -h.optLong("id", i.toLong() + 1), fullName = name,
-                                designation = h.optString("designation").takeUnless { it == "null" }.orEmpty(),
-                                department = h.optString("department_name").takeUnless { it == "null" }.orEmpty(),
-                                qualification = "", subject = "",
-                                phone = h.optString("phone").takeUnless { it == "null" }.orEmpty(),
-                                email = h.optString("email").takeUnless { it == "null" }.orEmpty(),
-                                imageUrl = h.optString("image_url").takeUnless { it == "null" }.orEmpty(),
-                                sortOrder = h.optInt("sort_order", 0)
-                            ))
-                        }
                         val principalName = settingMap["principal_name"].orEmpty()
                         val principalPhoto = settingMap["principal_photo_url"].orEmpty()
                         if (principalName.isNotBlank() && principalPhoto.startsWith("https://")) {
