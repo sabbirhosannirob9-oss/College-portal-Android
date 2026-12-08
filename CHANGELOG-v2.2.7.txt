@@ -1,0 +1,7 @@
+Fulbariya College Portal v2.2.7
+
+- Added a lightweight native logo splash screen before onboarding/login.
+- Added dedicated profile information/support icons with spaced, consistent action rows.
+- Added SVG source icons in app/src/main/assets/icons and native Android VectorDrawable resources for rendering.
+- Updated Back navigation: information/detail pages now return to their actual parent screen; main tabs return to Home, then require a second Back press within 2 seconds to exit.
+- Fixed pending student registration parsing to read the Edge Function applications[] response and surface function errors.
