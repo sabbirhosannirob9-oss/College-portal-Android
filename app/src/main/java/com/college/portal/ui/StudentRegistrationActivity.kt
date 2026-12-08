@@ -141,15 +141,17 @@ class StudentRegistrationActivity : AppCompatActivity() {
         val layout = TextInputLayout(this).apply {
             this.hint = hint
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            boxCornerRadiusTopStart = dp(12).toFloat()
-            boxCornerRadiusTopEnd = dp(12).toFloat()
-            boxCornerRadiusBottomStart = dp(12).toFloat()
-            boxCornerRadiusBottomEnd = dp(12).toFloat()
+            setBoxCornerRadii(
+                dp(12).toFloat(),
+                dp(12).toFloat(),
+                dp(12).toFloat(),
+                dp(12).toFloat()
+            )
             boxStrokeColor = Color.rgb(203, 213, 225)
             setBoxBackgroundColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
         }
-        val edit = TextInputEditText(layout).apply {
+        val edit = TextInputEditText(this@StudentRegistrationActivity).apply {
             inputType = when (type) {
                 "textEmailAddress" -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 "phone" -> android.text.InputType.TYPE_CLASS_PHONE
