@@ -2,7 +2,7 @@ package com.college.portal.util
 
 import android.content.ContentValues
 import android.content.Context
-import android.graphics.*
+import android.graphics.*\nimport android.graphics.BitmapFactory
 import android.graphics.pdf.PdfDocument
 import android.os.Build
 import android.os.Environment
@@ -69,8 +69,21 @@ object MarksheetPdfGenerator {
         }
 
         canvas.drawRect(0f, 0f, pageWidth.toFloat(), 105f, headerBgPaint)
+        // Official college logo from the project assets.
+        try {
+            val logo = context.assets.open("logo/logo1.png").use { BitmapFactory.decodeStream(it) }
+            if (logo != null) {
+                val dst = RectF(28f, 16f, 88f, 76f)
+                val clip = Path().apply { addCircle(58f, 46f, 30f, Path.Direction.CW) }
+                canvas.save()
+                canvas.clipPath(clip)
+                canvas.drawBitmap(logo, null, dst, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                canvas.restore()
+                logo.recycle()
+            }
+        } catch (_: Exception) { }
         canvas.drawText(
-            context.getString(R.string.college_name).uppercase(),
+            context.getString(R.string.college_name),
             pageWidth / 2f,
             42f,
             titlePaint
@@ -139,8 +152,15 @@ object MarksheetPdfGenerator {
 
             val subLabel = if (sub.isOptional) "${sub.name} [4th / Optional]" else sub.name
             canvas.drawText(subLabel, col2X + 8f, y + 17f, labelPaint)
-            canvas.drawText(sub.mark, col3X + 18f, y + 17f, labelPaint)
-            canvas.drawText(sub.grade, col4X + 18f, y + 17f, boldPaint)
+            val marksLabel = if (sub.paperOne.isNotBlank() || sub.paperTwo.isNotBlank()) {
+                listOf(
+                    sub.paperOne.takeIf { it.isNotBlank() }?.let { "1st:$it" },
+                    sub.paperTwo.takeIf { it.isNotBlank() }?.let { "2nd:$it" }
+                ).filterNotNull().joinToString(" ") + " = " + sub.mark
+            } else sub.mark
+            canvas.drawText(marksLabel.take(18), col3X + 4f, y + 17f, labelPaint)
+            val gradeLabel = if (sub.gradePoint.isNotBlank()) "${sub.grade} (${sub.gradePoint})" else sub.grade
+            canvas.drawText(gradeLabel, col4X + 5f, y + 17f, boldPaint)
             y += rowHeight
         }
 
@@ -169,6 +189,7 @@ object MarksheetPdfGenerator {
         pdfDocument.finishPage(page)
 
         val fileName = "Marksheet_${result.roll}_${System.currentTimeMillis()}.pdf"
+        var savedUri: android.net.Uri? = null
         return try {
             val outStream: OutputStream?
             val savedLocation: String
@@ -178,11 +199,13 @@ object MarksheetPdfGenerator {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
                     put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val uri = context.contentResolver.insert(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                     values
                 )
+                savedUri = uri
                 outStream = uri?.let { context.contentResolver.openOutputStream(it) }
                 savedLocation = "Downloads/$fileName"
             } else {
@@ -194,12 +217,18 @@ object MarksheetPdfGenerator {
                 savedLocation = file.absolutePath
             }
 
-            outStream?.use { pdfDocument.writeTo(it) }
+            if (outStream == null) throw IllegalStateException("Downloads folder-এ PDF লেখার অনুমতি/স্থান পাওয়া যায়নি।")
+            outStream.use { pdfDocument.writeTo(it) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && savedUri != null) {
+                val complete = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                context.contentResolver.update(savedUri!!, complete, null, null)
+            }
             pdfDocument.close()
             savedLocation
         } catch (e: Exception) {
             e.printStackTrace()
-            pdfDocument.close()
+            try { savedUri?.let { context.contentResolver.delete(it, null, null) } } catch (_: Exception) { }
+            try { pdfDocument.close() } catch (_: Exception) { }
             null
         }
     }
