@@ -4,7 +4,7 @@ object Constants {
     const val SUPABASE_URL = "https://dhdcgtwummghbudknzae.supabase.co"
     const val SUPABASE_ANON_KEY = "sb_publishable_Jsc5UsK2WCzkutHX8oMZKQ_aLnOwfQH"
     // Optional legacy Apps Script endpoint. Set only when a deployed endpoint is available.
-    const val GOOGLE_SCRIPT_URL = ""
+    const val GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZdtIhXPofNZS5gxi42nuLF0DqfPichR6ME_TwfZQmqptfHyWUv0R0PkzpW72NvQqv/exec"
     const val PREFS_NAME = "college_portal_session"
     const val KEY_IS_LOGGED_IN = "is_logged_in"
     const val KEY_IS_GUEST = "is_guest"
