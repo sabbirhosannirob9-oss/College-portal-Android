@@ -45,14 +45,34 @@ object SupabaseRepository {
     }
 
     private suspend fun execute(req: Request): String = withContext(Dispatchers.IO) {
-        client.newCall(req).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                val detail = try { JSONObject(body).optString("message", JSONObject(body).optString("msg", body)) } catch (_: Exception) { body }
-                throw BackendException("Backend ${response.code}: ${detail.ifBlank { response.message }}")
+        try {
+            client.newCall(req).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val detail = try {
+                        val j = JSONObject(body)
+                        j.optString("message").ifBlank { j.optString("msg").ifBlank { j.optString("error_description").ifBlank { body } } }
+                    } catch (_: Exception) { body }
+                    val friendly = when (response.code) {
+                        400 -> "তথ্য সঠিক নয়: $detail"
+                        401 -> "লগইন সেশন বা API Key যাচাই হয়নি। আবার লগইন করুন। ($detail)"
+                        403 -> "এই কাজের অনুমতি নেই। Admin/RLS Permission পরীক্ষা করুন।"
+                        404 -> "প্রয়োজনীয় Database API বা তথ্য পাওয়া যায়নি। Table/Function নাম পরীক্ষা করুন।"
+                        409 -> "একই তথ্য আগে থেকেই আছে। ($detail)"
+                        429 -> "অনেক বেশি অনুরোধ করা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।"
+                        in 500..599 -> "Supabase সার্ভারে সমস্যা হচ্ছে (${response.code})। পরে আবার চেষ্টা করুন।"
+                        else -> "Backend ${response.code}: $detail"
+                    }
+                    throw BackendException(friendly)
+                }
+                body
             }
-            body
-        }
+        } catch (e: BackendException) { throw e }
+        catch (e: java.net.UnknownHostException) { throw BackendException("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। Check your connection.") }
+        catch (e: java.net.SocketTimeoutException) { throw BackendException("সার্ভার থেকে উত্তর আসতে দেরি হচ্ছে। নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।") }
+        catch (e: java.net.ConnectException) { throw BackendException("Supabase সার্ভারে সংযোগ করা যাচ্ছে না। ইন্টারনেট বা Backend URL পরীক্ষা করুন।") }
+        catch (e: javax.net.ssl.SSLException) { throw BackendException("নিরাপদ সার্ভার সংযোগ ব্যর্থ হয়েছে। ডিভাইসের Date/Time ও নেটওয়ার্ক পরীক্ষা করুন।") }
+        catch (e: Exception) { throw BackendException(e.message ?: "অজানা নেটওয়ার্ক সমস্যা হয়েছে।") }
     }
 
     suspend fun signIn(email: String, password: String): AuthSession {
@@ -91,15 +111,14 @@ object SupabaseRepository {
     }
 
     suspend fun verifyStudent(auth: AuthSession): Student {
-        // The live students table is protected; use the verified profile Edge Function.
-        val raw = execute(request("/functions/v1/get-student-profile", "POST", "{}", auth.accessToken))
-        val root = JSONObject(raw)
-        if (!root.optBoolean("success", false) || root.optString("status") != "active") {
-            throw BackendException(root.optString("message", "এই অ্যাকাউন্টে সক্রিয় Student Profile নেই।"))
-        }
-        val r = root.optJSONObject("profile") ?: throw BackendException("Student profile missing in response")
+        // Read only the signed-in student's own profile. RLS policy is added by the SQL migration.
+        val path = "/rest/v1/students?auth_user_id=eq.${enc(auth.userId)}&select=*&limit=1"
+        val rows = JSONArray(execute(request(path, token = auth.accessToken)))
+        if (rows.length() == 0) throw BackendException("এই ইমেইলের সঙ্গে কোনো Student Profile পাওয়া যায়নি। আবেদন অনুমোদিত হয়েছে কি না যাচাই করুন।")
+        val r = rows.getJSONObject(0)
+        if (!r.optBoolean("is_active", true)) throw BackendException("এই Student Account সাময়িকভাবে নিষ্ক্রিয়। কলেজ কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।")
         return Student(
-            id = r.optString("id"), studentId = first(r, "roll"), fullName = first(r, "name"),
+            id = first(r, "id"), studentId = first(r, "roll"), fullName = first(r, "name"),
             groupStream = first(r, "group_name").ifBlank { if (first(r, "branch") == "BM") "BMT" else "Science" },
             sessionYear = first(r, "session", "year"), classYear = first(r, "class_name", "year"),
             phone = first(r, "phone"), bloodGroup = first(r, "blood_group"), photoUrl = first(r, "photo_url", "image_url")
@@ -117,7 +136,11 @@ object SupabaseRepository {
     }
 
     suspend fun submitRegistration(auth: AuthSession, data: JSONObject) {
-        execute(request("/functions/v1/submit-student-registration", "POST", data.toString(), auth.accessToken))
+        val row = JSONObject(data.toString())
+            .put("auth_user_id", auth.userId)
+            .put("email", auth.email)
+            .put("status", "pending")
+        execute(request("/rest/v1/student_registration_requests", "POST", row.toString(), auth.accessToken, "return=representation"))
     }
 
     suspend fun getNotices(token: String? = null): List<NoticeItem> {
@@ -192,7 +215,8 @@ object SupabaseRepository {
         val row = JSONObject().put("title", payload.optString("title"))
             .put("details", payload.optString("body"))
             .put("category", payload.optString("category", "Academic"))
-            .put("is_active", true)
+            .put("target_group", payload.optString("target_group", "ALL"))
+            .put("is_active", payload.optBoolean("is_active", true))
         val attachment = payload.optString("attachment_url")
         if (attachment.isNotBlank()) {
             if (payload.optString("attachment_type") == "PDF") row.put("file_url", attachment) else row.put("image_url", attachment)
@@ -211,9 +235,10 @@ object SupabaseRepository {
         return execute(request("/rest/v1/class_routines_v2", "POST", row.toString(), token, "return=representation"))
     }
 
-    suspend fun getPublishedResult(roll: String, examName: String, groupName: String): StudentResultData {
+    suspend fun getPublishedResult(roll: String, examName: String, groupName: String, className: String = "", year: String = "", branch: String = ""): StudentResultData {
         val payload = JSONObject().put("p_roll", roll).put("p_exam_name", examName).put("p_group_name", groupName)
-        val raw = execute(request("/rest/v1/rpc/get_published_student_result", "POST", payload.toString()))
+            .put("p_class_name", className).put("p_year", year).put("p_branch", branch)
+        val raw = execute(request("/rest/v1/rpc/get_published_student_result_filtered", "POST", payload.toString()))
         val root = JSONObject(raw)
         if (!root.optBoolean("success", true)) throw BackendException(root.optString("message", "No published result found"))
         val subjectsJson = root.optJSONArray("subjects") ?: JSONArray()
@@ -249,8 +274,14 @@ object SupabaseRepository {
 
     suspend fun createStudent(token: String, payload: JSONObject): String = invokeFunction("create-student-account", token, payload)
     suspend fun registrations(token: String, status: String = "pending"): JSONArray {
-        val raw = invokeFunction("get-student-registrations", token, JSONObject().put("status", status).put("limit", 100).put("offset", 0))
-        return extractArray(raw, "requests", "registrations", "data")
+        if (token.isBlank()) throw BackendException("Admin session পাওয়া যায়নি। আবার Admin Login করুন।")
+        // Read directly from PostgREST; admin visibility is enforced by the existing RLS policy.
+        val safeStatus = enc(status)
+        val path = "/rest/v1/student_registration_requests?select=*&status=eq.$safeStatus&order=created_at.desc&limit=100&offset=0"
+        return try { JSONArray(execute(request(path, token = token))) }
+        catch (e: Exception) {
+            throw BackendException("Pending Registration load হয়নি: ${e.message ?: "Database request failed"}")
+        }
     }
     suspend fun reviewRegistration(token: String, requestId: Long, decision: String, note: String): String =
         invokeFunction("review-student-registration", token, JSONObject().put("request_id", requestId).put("decision", decision).put("admin_note", note))
@@ -293,6 +324,15 @@ object SupabaseRepository {
     suspend fun getTableRows(table: String, token: String? = null): JSONArray {
         require(table in setOf("departments", "department_heads", "site_settings", "bncc_members", "scouts_members", "gallery", "news", "calendar_events", "teacher_profiles", "notices", "class_routines_v2", "quick_cards", "departments"))
         return JSONArray(execute(request("/rest/v1/$table?select=*", token = token)))
+    }
+
+    suspend fun getSiteSettings(token: String? = null): Map<String, String> {
+        val rows = getTableRows("site_settings", token)
+        return (0 until rows.length()).mapNotNull { i ->
+            val row = rows.optJSONObject(i) ?: return@mapNotNull null
+            val key = row.optString("key")
+            if (key.isBlank()) null else key to row.optString("value").takeUnless { it == "null" }.orEmpty()
+        }.toMap()
     }
 
     private fun extractArray(raw: String, vararg keys: String): JSONArray {
