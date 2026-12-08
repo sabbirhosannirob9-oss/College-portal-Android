@@ -1,0 +1,16 @@
+FULBARIYA COLLEGE PORTAL — v2.4.0
+
+- Integrated the configured Google Apps Script results endpoint.
+- Exam sheet names are loaded dynamically; result lookup uses selected exam sheet and roll.
+- Result screen shows college identity, exam title, status, total marks, GPA and subject-wise marks.
+- Subject results support first/second paper marks, optional/4th-subject badge and grade point when returned by the API.
+- PDF export now runs off the main thread, includes the college logo, and completes MediaStore Downloads entries on Android 10+.
+- Registration screen redesigned with larger inputs, database-backed dropdown choices with safe local fallbacks, a scrollable form and a fixed full-width submit button.
+- Profile information actions use white surfaces and dark, readable labels, unaffected by the admin theme card/button tint.
+- Admin teacher/department-head management now reads and writes the existing department_heads table; removed the obsolete teacher_profiles migration.
+- Notice creation no longer sends the unsupported notices.target_group column.
+- Improved fragment transaction safety and preserved locally cached login state during temporary network failures.
+- Improved cancellation handling in network operations.
+
+Build verification note:
+This source archive was inspected and XML resources were parsed. A local Android Gradle build could not be run in this environment because the Android SDK and Gradle executable/wrapper are not installed. Run the included GitHub Actions workflow or build with Android Studio before release.

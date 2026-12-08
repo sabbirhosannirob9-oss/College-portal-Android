@@ -71,7 +71,7 @@ Open the root folder in Android Studio and build the `app` module. Java 17 is re
 
 ## Teacher profile cards migration
 
-To enable the swipeable teacher profile carousel and admin CRUD, run `backend/migrations/teacher_profiles.sql` once in the existing Supabase project's SQL Editor. This migration is additive and does not reset or delete existing tables. The app reads active teacher profiles ordered by `sort_order`, and admins can create, edit, and delete profiles from the Admin Dashboard. Photos are selected from the device, uploaded through the configured Cloudinary unsigned preset, and the returned HTTPS URL is stored in Supabase.
+To enable the swipeable teacher profile carousel and admin CRUD, run `backend/migrations/department_heads.sql` once in the existing Supabase project's SQL Editor. This migration is additive and does not reset or delete existing tables. The app reads active teacher profiles ordered by `sort_order`, and admins can create, edit, and delete profiles from the Admin Dashboard. Photos are selected from the device, uploaded through the configured Cloudinary unsigned preset, and the returned HTTPS URL is stored in Supabase.
 
 Teacher profile fields: full name, designation, department, qualification, subject, phone, email, photo URL, display order, active status.
 
@@ -88,7 +88,7 @@ The app's initial institution settings are seeded from the user-supplied `https:
 - Added admin load/edit/hide/restore tools for existing gallery, news, events, BNCC, Scouts, department heads, notices, routine headers, quick cards and departments.
 - Added admin-loadable/editable college and principal settings; the home screen tagline and About page institution details read these settings.
 - Cloudinary uploads now use content-specific folders under `fulbariya-college/`, keep the returned HTTPS URL in Supabase, and accept image/PDF types with a 10 MB cap.
-- Run `backend/migrations/teacher_profiles.sql` once before using the new teacher directory. This is an additive migration; do not run legacy archived SQL files against the live database.
+- Run `backend/migrations/department_heads.sql` once before using the new teacher directory. This is an additive migration; do not run legacy archived SQL files against the live database.
 
 Build verification note: this workspace did not have a Gradle executable or Gradle wrapper, so a full Android Gradle build could not be run here. XML files were parsed successfully and Kotlin syntax was checked, but this ZIP must still be built in Android Studio / GitHub Actions before release.
 
@@ -113,3 +113,22 @@ Build verification note: this workspace did not have a Gradle executable or Grad
 - Pending registration list uses direct authenticated PostgREST access protected by the existing RLS policies. Approval/rejection remains a privileged server operation because it may create or activate an Auth student account.
 - Result lookup uses the new filtered RPC and requires running the SQL migration before the updated app can query class/branch/year filters.
 - Build check: XML files were parsed successfully. This environment did not have the Android Gradle toolchain installed, so a full APK build/test is not claimed. Use the included GitHub Actions workflow to build the APK.
+
+
+## v2.4.0 update notes
+
+The v2.4.0 source integrates the Google Apps Script endpoint configured in `Constants.kt`.
+The app requests the exam list from the endpoint root and requests a result with
+`exam_sheet` and `roll` query parameters. If the deployed Apps Script URL changes,
+update `GOOGLE_SCRIPT_URL` and redeploy the matching `backend/google_apps_script/Code.gs`.
+
+Teacher and department-head content is managed through the existing `department_heads`
+table. The obsolete `backend/migrations/teacher_profiles.sql` migration has been removed.
+Notice writes use the existing `notices` columns and do not send `target_group`.
+
+The registration form reads available class, group, academic-year and department
+options from existing Supabase tables when public read policies allow it; safe local
+choices remain available if those reads fail.
+
+Before publishing, run the GitHub Actions Android build and test on an Android 10
+device. A crash-free guarantee cannot be made without device testing and crash logs.
