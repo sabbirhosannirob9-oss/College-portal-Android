@@ -163,8 +163,8 @@
                         android:layout_height="36dp"
                         android:background="@drawable/bg_badge_pill"
                         android:padding="8dp"
-                        android:src="@drawable/ic_college_logo"
-                        app:tint="@color/orange_accent" />
+                        android:src="@drawable/college_logo"
+                        />
 
                     <LinearLayout
                         android:layout_width="wrap_content"

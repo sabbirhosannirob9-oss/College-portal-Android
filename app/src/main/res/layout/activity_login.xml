@@ -21,9 +21,28 @@
             android:padding="24dp">
 
             <FrameLayout
+                android:id="@+id/loginHeaderFrame"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@+id/loginHeaderImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0.58"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="College campus image" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#553B1A0B" />
+
+            <FrameLayout
                 android:id="@+id/loginGlassContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center"
                 android:background="@drawable/bg_glass_overlay"
                 android:padding="20dp">
 
@@ -34,12 +53,13 @@
                     android:orientation="vertical">
 
                     <ImageView
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
+                        android:id="@+id/loginCollegeLogo"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
                         android:background="@drawable/bg_circle_avatar"
-                        android:padding="12dp"
-                        android:src="@drawable/ic_college_logo"
-                        app:tint="@color/text_on_orange" />
+                        android:padding="5dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/college_logo" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -60,10 +80,12 @@
                         android:textSize="12sp" />
                 </LinearLayout>
             </FrameLayout>
+            </FrameLayout>
         </LinearLayout>
 
         <!-- Login Form Card -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/loginFormCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="20dp"
@@ -88,6 +110,15 @@
                     android:textColor="@color/text_primary"
                     android:textSize="20sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBackendStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Checking college server connection…"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
