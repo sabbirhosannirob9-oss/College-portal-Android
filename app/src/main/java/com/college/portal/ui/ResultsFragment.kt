@@ -1,6 +1,7 @@
 package com.college.portal.ui
 
-import android.graphics.Color\nimport android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -122,7 +123,8 @@ class ResultsFragment : Fragment() {
         binding.tvResCollegeName.text = getString(com.college.portal.R.string.college_name)
         try {
             requireContext().assets.open("logo/logo1.png").use { stream ->
-                BitmapFactory.decodeStream(stream)?.let { binding.ivResCollegeLogo.setImageBitmap(it) }
+                val logoBitmap = BitmapFactory.decodeStream(stream)
+                if (logoBitmap != null) binding.ivResCollegeLogo.setImageBitmap(logoBitmap)
             }
         } catch (_: Exception) {
             binding.ivResCollegeLogo.setImageResource(com.college.portal.R.drawable.ic_college_logo)
