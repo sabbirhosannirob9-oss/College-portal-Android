@@ -57,69 +57,19 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Select Exam &amp; Group/Trade"
+                    android:text="Select Exam"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
+                <Spinner
+                    android:id="@+id/spinnerExam"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="52dp"
                     android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+                    android:background="@drawable/bg_card_warm"
+                    android:paddingHorizontal="12dp" />
 
-                    <Spinner
-                        android:id="@+id/spinnerExam"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_warm"
-                        android:paddingHorizontal="8dp" />
-
-                    <Spinner
-                        android:id="@+id/spinnerGroup"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_warm"
-                        android:paddingHorizontal="8dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-                    <Spinner
-                        android:id="@+id/spinnerClass"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_warm"
-                        android:paddingHorizontal="8dp" />
-                    <Spinner
-                        android:id="@+id/spinnerBranch"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_card_warm"
-                        android:paddingHorizontal="8dp" />
-                </LinearLayout>
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Academic Year / Session">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etSearchYear"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:maxLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -188,6 +138,42 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingBottom="12dp">
+
+                    <ImageView
+                        android:id="@+id/ivResCollegeLogo"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:contentDescription="Fulbariya College Logo"
+                        android:src="@drawable/ic_college_logo"
+                        android:scaleType="fitCenter" />
+
+                    <TextView
+                        android:id="@+id/tvResCollegeName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/college_name"
+                        android:textColor="@color/text_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvResExamName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="OFFICIAL ACADEMIC MARKSHEET"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
