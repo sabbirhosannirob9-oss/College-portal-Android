@@ -16,12 +16,13 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="college_updates_custom_sound_v1" />
-        <activity android:name=".ui.OnboardingActivity" android:exported="true" android:screenOrientation="portrait">
+        <activity android:name=".ui.SplashActivity" android:exported="true" android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ui.OnboardingActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ui.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.StudentRegistrationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.MainActivity" android:exported="false" />
