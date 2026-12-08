@@ -2,7 +2,8 @@ package com.college.portal.util
 
 import android.content.ContentValues
 import android.content.Context
-import android.graphics.*\nimport android.graphics.BitmapFactory
+import android.graphics.*
+import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfDocument
 import android.os.Build
 import android.os.Environment
