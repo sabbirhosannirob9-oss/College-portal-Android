@@ -62,7 +62,15 @@ class SubjectMarkAdapter(private var items: List<SubjectMark>) :
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.binding.tvSubjectTitle.text = item.name
-        holder.binding.tvSubjectMark.text = if (item.paperOne.isNotBlank() || item.paperTwo.isNotBlank()) {\n            listOf(item.paperOne.takeIf { it.isNotBlank() }?.let { "1st: $it" }, item.paperTwo.takeIf { it.isNotBlank() }?.let { "2nd: $it" }).filterNotNull().joinToString(" • ") + (if (item.mark.isNotBlank()) "  |  Total: ${item.mark}" else "")\n        } else item.mark
+        holder.binding.tvSubjectMark.text = if (item.paperOne.isNotBlank() || item.paperTwo.isNotBlank()) {
+            listOf(
+                item.paperOne.takeIf { it.isNotBlank() }?.let { "1st: $it" },
+                item.paperTwo.takeIf { it.isNotBlank() }?.let { "2nd: $it" }
+            ).filterNotNull().joinToString(" • ") +
+                (if (item.mark.isNotBlank()) "  |  Total: ${item.mark}" else "")
+        } else {
+            item.mark
+        }
         holder.binding.tvSubjectGrade.text = if (item.gradePoint.isNotBlank()) "${item.grade} (GP ${item.gradePoint})" else item.grade
         holder.binding.tvOptionalTag.visibility =
             if (item.isOptional) View.VISIBLE else View.GONE
