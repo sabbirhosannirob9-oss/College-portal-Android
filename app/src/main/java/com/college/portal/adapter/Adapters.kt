@@ -14,6 +14,7 @@ import com.college.portal.model.NoticeItem
 import com.college.portal.model.RoutineItem
 import com.college.portal.model.SubjectMark
 import com.college.portal.model.TeacherProfile
+import com.college.portal.util.MediaUrlResolver
 import com.college.portal.databinding.ItemTeacherProfileBinding
 
 class ScheduleAdapter(private var items: List<RoutineItem>) :
@@ -129,7 +130,7 @@ class ImageSliderAdapter(private val imageUrls: List<String>) :
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         Glide.with(holder.binding.ivSliderPhoto.context)
-            .load(imageUrls[position])
+            .load(MediaUrlResolver.direct(imageUrls[position]))
             .placeholder(R.drawable.bg_badge_pill)
             .centerCrop()
             .into(holder.binding.ivSliderPhoto)
@@ -162,7 +163,7 @@ class TeacherProfileAdapter(private val items: List<TeacherProfile>) :
             tvTeacherSubject.text = if (item.subject.isBlank()) "" else "Subject: ${item.subject}"
             tvTeacherContact.text = listOf(item.phone, item.email).filter { it.isNotBlank() }.joinToString("  •  ")
             Glide.with(ivTeacherPhoto.context)
-                .load(item.imageUrl.takeIf { it.startsWith("https://") })
+                .load(item.imageUrl.takeIf { it.startsWith("https://") }?.let { MediaUrlResolver.direct(it) })
                 .placeholder(R.drawable.bg_badge_pill)
                 .centerCrop()
                 .into(ivTeacherPhoto)
