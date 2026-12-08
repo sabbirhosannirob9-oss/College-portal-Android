@@ -16,7 +16,7 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="college_updates_custom_sound_v1" />
-        <activity android:name=".ui.SplashActivity" android:exported="true" android:screenOrientation="portrait">
+        <activity android:name=".ui.SplashActivity" android:exported="true" android:screenOrientation="portrait" android:theme="@style/Theme.CollegePortal.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
