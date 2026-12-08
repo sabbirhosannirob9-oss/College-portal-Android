@@ -30,10 +30,10 @@ class StudentRegistrationActivity : AppCompatActivity() {
         addField(form, "password", "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", "textPassword")
         addField(form, "class_name", "শ্রেণি (HSC 1st Year / HSC 2nd Year)", "text")
         addField(form, "department", "বিভাগ", "text")
-        addField(form, "academic_year", "শিক্ষাবর্ষ", "text")
-        addField(form, "session", "সেশন", "text")
+        addField(form, "academic_year", "শিক্ষাবর্ষ (যেমন: 2026)", "text")
+        addField(form, "session", "সেশন (যেমন: 2025-2026)", "text")
         addField(form, "branch", "শাখা (HSC / BM)", "text")
-        addField(form, "group_name", "গ্রুপ (Science / Humanities / Business Studies / BMT)", "text")
+        addField(form, "group_name", "গ্রুপ / ট্রেড (Science / Humanities / Business Studies / BMT)", "text")
         val submit = Button(this).apply { text = "Submit Registration"; isAllCaps = false; setTextColor(-1); setBackgroundColor(0xFF173B62.toInt()) }
         progress = ProgressBar(this).apply { visibility = android.view.View.GONE }
         form.addView(submit, ViewGroup.LayoutParams.MATCH_PARENT, 52)
@@ -48,7 +48,7 @@ class StudentRegistrationActivity : AppCompatActivity() {
     }
     private fun submitRegistration(button: Button) {
         val data = fields.mapValues { it.value.text.toString().trim() }
-        val required = listOf("full_name", "email", "phone", "roll", "password", "class_name", "academic_year", "session", "branch")
+        val required = listOf("full_name", "email", "phone", "roll", "password", "class_name", "academic_year", "session", "branch", "group_name")
         val missing = required.firstOrNull { data[it].isNullOrBlank() }
         if (missing != null || (data["password"]?.length ?: 0) < 6) { Toast.makeText(this, "সব প্রয়োজনীয় তথ্য সঠিকভাবে পূরণ করুন", Toast.LENGTH_LONG).show(); button.isEnabled = true; return }
         progress.visibility = android.view.View.VISIBLE

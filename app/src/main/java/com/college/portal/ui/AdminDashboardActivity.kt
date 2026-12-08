@@ -6,6 +6,9 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +28,11 @@ class AdminDashboardActivity : AppCompatActivity() {
     private var uploadTarget: String = "notice_attachment"
     private var managedContentTable: String = "gallery"
     private var memberTable: String = "bncc_members"
+    private var activeSection: LinearLayout? = null
+    private var expandedSection: LinearLayout? = null
+    private var adminButtonColor: Int = 0xFF173B62.toInt()
+    private var adminButtonTextColor: Int = Color.WHITE
+    private var adminCardColor: Int = Color.WHITE
     private val filePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             status.text = "Uploading to Cloudinary…"
@@ -33,6 +41,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                     val folder = when {
                         uploadTarget.startsWith("teacher_") -> "teachers"
                         uploadTarget.startsWith("principal_") -> "principal"
+                        uploadTarget.startsWith("login_") -> "login-appearance"
                         uploadTarget.startsWith("head_") -> "department-heads"
                         uploadTarget.startsWith("member_") -> if (memberTable == "scouts_members") "scouts" else "bncc"
                         uploadTarget.startsWith("gallery_") -> "gallery"
@@ -119,9 +128,11 @@ class AdminDashboardActivity : AppCompatActivity() {
 
         section(content, "Official Notice")
         field(content, "notice_title", "Notice title")
-        field(content, "notice_category", "Category")
+        field(content, "notice_category", "Notice subject / category (Academic / Exam / Admission / General)")
+        field(content, "notice_target", "Audience (ALL / HSC / BM / HSC 1st Year / HSC 2nd Year)")
         field(content, "notice_body", "Notice details", false, true)
-        field(content, "notice_attachment", "Attachment URL (optional)")
+        field(content, "notice_attachment", "Attachment URL (optional — Cloudinary / Google Drive)")
+        action(content, "Copy Attachment URL") { copyUrl("notice_attachment") }
         action(content, "Upload Notice Image / PDF") { chooseUpload("notice_attachment", "*/*") }
         action(content, "Publish Notice") { publishNotice() }
         field(content, "notice_id", "Notice ID (for delete)")
@@ -161,7 +172,8 @@ class AdminDashboardActivity : AppCompatActivity() {
         field(content, "teacher_subject", "Teaching subject")
         field(content, "teacher_phone", "Phone")
         field(content, "teacher_email", "Email")
-        field(content, "teacher_image", "Photo URL (filled after upload)")
+        field(content, "teacher_image", "Photo URL (Cloudinary / Google Drive)")
+        action(content, "Copy Teacher Photo URL") { copyUrl("teacher_image") }
         action(content, "Choose & Upload Teacher Photo") { chooseUpload("teacher_image", "image/*") }
         field(content, "teacher_order", "Display order (0, 1, 2…)")
         action(content, "Save / Update Teacher") { saveTeacher() }
@@ -180,6 +192,25 @@ class AdminDashboardActivity : AppCompatActivity() {
         field(content, "college_about", "About college text", false, true)
         action(content, "Load Current College Content") { loadSiteSettings() }
         action(content, "Save College Content Settings") { saveCollegeSettings() }
+
+        section(content, "Principal's Image Message")
+        field(content, "principal_message_image_url", "Message image URL (image contains all text)")
+        action(content, "Copy Principal Message URL") { copyUrl("principal_message_image_url") }
+        action(content, "Upload Principal Message Image") { chooseUpload("principal_message_image_url", "image/*") }
+        action(content, "Publish / Update Principal Message") { savePrincipalMessage(true) }
+        action(content, "Hide Principal Message") { savePrincipalMessage(false) }
+
+        section(content, "Login Appearance & App Theme")
+        field(content, "login_header_image_url", "Login top campus image URL")
+        action(content, "Copy Login Header URL") { copyUrl("login_header_image_url") }
+        action(content, "Upload Login Header Image") { chooseUpload("login_header_image_url", "image/*") }
+        field(content, "theme_primary", "Primary color HEX (e.g. #173B62)")
+        field(content, "theme_button", "Button color HEX (e.g. #E65100)")
+        field(content, "theme_button_text", "Button text color HEX (e.g. #FFFFFF)")
+        field(content, "theme_background", "App background color HEX (e.g. #F5F7FA)")
+        field(content, "theme_card", "Card color HEX (e.g. #FFFFFF)")
+        action(content, "Load Theme & Login Appearance") { loadSiteSettings() }
+        action(content, "Save Theme & Login Appearance") { saveVisualSettings() }
 
         section(content, "App Information Center — Bengali & English")
         field(content, "terms_en", "Terms & Conditions — English", false, true)
@@ -210,7 +241,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: AdapterView<*>?) { }
             }
         }
-        content.addView(memberType)
+        activeSection?.addView(memberType)
         field(content, "member_name", "Member name")
         field(content, "member_designation", "Designation")
         field(content, "member_batch", "Batch")
@@ -229,24 +260,27 @@ class AdminDashboardActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: AdapterView<*>?) { }
             }
         }
-        content.addView(managedType)
+        activeSection?.addView(managedType)
         field(content, "managed_content_id", "Record ID (filled when selected)")
         field(content, "managed_content_title", "Name / title")
         field(content, "managed_content_description", "Description / designation / summary", false, true)
         field(content, "managed_content_category", "Category / department / batch")
         field(content, "managed_content_image", "Image URL")
-        action(content, "Upload / Replace Content Image") { chooseUpload("managed_content_image", "image/*") }
+        action(content, "Upload / Replace Image or PDF") { chooseUpload("managed_content_image", "*/*") }
+        action(content, "Copy Selected File URL") { copyUrl("managed_content_image") }
         field(content, "managed_content_date", "Event date (YYYY-MM-DD, if applicable)")
         action(content, "Load Existing Records") { loadManagedContent() }
         action(content, "Save Changes to Selected Record") { saveManagedContent() }
         action(content, "Hide Selected Record from App") { hideManagedContent() }
         action(content, "Restore Selected Record") { restoreManagedContent() }
+        action(content, "Delete Selected Record Permanently") { deleteManagedContent() }
 
         section(content, "Campus Gallery")
         field(content, "gallery_title", "Photo title")
         field(content, "gallery_description", "Description")
         field(content, "gallery_category", "Category")
-        field(content, "gallery_image", "Image URL")
+        field(content, "gallery_image", "Image URL (Cloudinary / Google Drive)")
+        action(content, "Copy Gallery Image URL") { copyUrl("gallery_image") }
         action(content, "Upload Gallery Image") { chooseUpload("gallery_image", "image/*") }
         action(content, "Add Gallery Photo") { addGallery() }
 
@@ -256,7 +290,7 @@ class AdminDashboardActivity : AppCompatActivity() {
         field(content, "content_category", "Category")
         field(content, "content_date", "Date (YYYY-MM-DD)")
         val contentType = Spinner(this).apply { adapter = ArrayAdapter(this@AdminDashboardActivity, android.R.layout.simple_spinner_dropdown_item, listOf("news", "calendar_events")) }
-        content.addView(contentType)
+        activeSection?.addView(contentType)
         action(content, "Publish News / Event") { addNewsOrEvent(contentType.selectedItem.toString()) }
 
         section(content, "Class Routine")
@@ -274,7 +308,7 @@ class AdminDashboardActivity : AppCompatActivity() {
         field(content, "push_body", "Notification message", false, true)
         field(content, "push_target_id", "Student database ID (only when target=student)")
         val target = Spinner(this).apply { adapter = ArrayAdapter(this@AdminDashboardActivity, android.R.layout.simple_spinner_dropdown_item, listOf("all", "student")) }
-        content.addView(target)
+        activeSection?.addView(target)
         action(content, "Send Notification") { sendNotification(target.selectedItem.toString()) }
 
         val logout = Button(this).apply { text = "Sign Out"; isAllCaps = false }
@@ -285,46 +319,97 @@ class AdminDashboardActivity : AppCompatActivity() {
             }
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, -1)); setContentView(root)
+        PrincipalMessageDialog.loadAndShow(this)
         lifecycleScope.launch {
             try {
+                val settings = SupabaseRepository.getSiteSettings(sessions.accessToken())
+                val bg = settings["theme_background"].orEmpty()
+                if (bg.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) root.setBackgroundColor(Color.parseColor(bg))
+                val buttonColor = settings["theme_button"].orEmpty().ifBlank { settings["theme_primary"].orEmpty() }
+                if (buttonColor.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) adminButtonColor = Color.parseColor(buttonColor)
+                val buttonText = settings["theme_button_text"].orEmpty()
+                if (buttonText.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) adminButtonTextColor = Color.parseColor(buttonText)
+                val cardColor = settings["theme_card"].orEmpty()
+                if (cardColor.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) adminCardColor = Color.parseColor(cardColor)
+                applyAdminTheme(root)
                 val refreshed = SupabaseRepository.refreshSession(sessions.refreshToken())
                 sessions.updateTokens(refreshed.accessToken, refreshed.refreshToken)
             } catch (e: Exception) { status.text = "Session refresh failed. Please sign in again." }
         }
     }
 
+    private fun applyAdminTheme(view: View) {
+        if (view is Button) {
+            view.backgroundTintList = ColorStateList.valueOf(adminButtonColor)
+            view.setTextColor(adminButtonTextColor)
+        }
+        if (view is com.google.android.material.card.MaterialCardView) view.setCardBackgroundColor(adminCardColor)
+        if (view is ViewGroup) for (i in 0 until view.childCount) applyAdminTheme(view.getChildAt(i))
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun section(parent: LinearLayout, title: String) {
-        parent.addView(TextView(this).apply {
-            text = title; textSize = 17f; setTextColor(0xFF173B62.toInt()); setTypeface(null, 1)
-            setPadding(0, dp(22), 0, dp(9)); includeFontPadding = true
-            maxLines = 3; isSingleLine = false; setLineSpacing(dp(2).toFloat(), 1f)
-        }, LinearLayout.LayoutParams(-1, -2))
+        val card = com.google.android.material.card.MaterialCardView(this).apply {
+            radius = dp(14).toFloat(); cardElevation = dp(2).toFloat()
+            setCardBackgroundColor(adminCardColor); strokeWidth = dp(1); strokeColor = 0xFFE3E8EF.toInt()
+            useCompatPadding = true
+        }
+        val wrapper = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val header = TextView(this).apply {
+            text = "▸  $title"; textSize = 15f; setTextColor(0xFF173B62.toInt()); setTypeface(null, 1)
+            setPadding(dp(14), dp(16), dp(14), dp(16)); includeFontPadding = true
+            maxLines = 3; isSingleLine = false
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE
+            setPadding(dp(12), dp(4), dp(12), dp(14)); clipChildren = false; clipToPadding = false
+        }
+        wrapper.addView(header, LinearLayout.LayoutParams(-1, -2))
+        wrapper.addView(body, LinearLayout.LayoutParams(-1, -2))
+        card.addView(wrapper)
+        val lp = LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10)
+        parent.addView(card, lp)
+        header.setOnClickListener {
+            if (expandedSection === body) {
+                body.visibility = View.GONE; header.text = "▸  $title"; expandedSection = null
+            } else {
+                expandedSection?.visibility = View.GONE
+                activeSection?.let { /* previous body remains collapsed */ }
+                expandedSection = body; body.visibility = View.VISIBLE
+                header.text = "▾  $title"
+            }
+        }
+        activeSection = body
     }
+
+    private fun sectionTarget(parent: LinearLayout): LinearLayout = activeSection ?: parent
+
     private fun field(parent: LinearLayout, key: String, hint: String, password: Boolean = false, multi: Boolean = false) {
         val e = EditText(this).apply {
             this.hint = hint
             inputType = if (password) 129 else if (multi) textMultiLineType() else 1
             if (multi) { minLines = 3; maxLines = 6; gravity = android.view.Gravity.TOP or android.view.Gravity.START }
-            else { minLines = 1; maxLines = 2; isSingleLine = false }
+            else { minLines = 1; maxLines = 3; isSingleLine = false }
             includeFontPadding = true; setPadding(dp(12), dp(10), dp(12), dp(10))
-            setLineSpacing(dp(2).toFloat(), 1f)
+            setLineSpacing(dp(2).toFloat(), 1f); background = GradientDrawable().apply {
+                setColor(0xFFF8FAFC.toInt()); cornerRadius = dp(9).toFloat(); setStroke(dp(1), 0xFFD7DEE8.toInt())
+            }
         }
-        val lp = LinearLayout.LayoutParams(-1, if (multi) dp(112) else dp(60))
-        lp.bottomMargin = dp(9); parent.addView(e, lp); input[key] = e
+        val lp = LinearLayout.LayoutParams(-1, if (multi) dp(112) else dp(58))
+        lp.bottomMargin = dp(9); sectionTarget(parent).addView(e, lp); input[key] = e
     }
     private fun textMultiLineType() = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
     private fun action(parent: LinearLayout, label: String, work: () -> Unit) {
         val b = Button(this).apply {
-            text = label; isAllCaps = false; setTextColor(-1); setBackgroundColor(0xFF173B62.toInt())
-            minHeight = dp(54); minimumHeight = dp(54); minLines = 1; maxLines = 3
+            text = label; isAllCaps = false; setTextColor(adminButtonTextColor); backgroundTintList = ColorStateList.valueOf(adminButtonColor)
+            minHeight = dp(48); minimumHeight = dp(48); minLines = 1; maxLines = 3
             isSingleLine = false; gravity = android.view.Gravity.CENTER
             includeFontPadding = true; setPadding(dp(12), dp(8), dp(12), dp(8))
             setLineSpacing(dp(2).toFloat(), 1f)
         }
         val lp = LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(7)
-        parent.addView(b, lp); b.setOnClickListener { work() }
+        sectionTarget(parent).addView(b, lp); b.setOnClickListener { work() }
     }
     private fun value(key: String) = input[key]?.text?.toString()?.trim().orEmpty()
     private fun runTask(block: suspend () -> String, success: String) {
@@ -334,6 +419,14 @@ class AdminDashboardActivity : AppCompatActivity() {
             catch (e: Exception) { status.text = e.message ?: "Request failed"; Toast.makeText(this@AdminDashboardActivity, status.text, Toast.LENGTH_LONG).show() }
         }
     }
+    private fun copyUrl(key: String) {
+        val url = value(key)
+        if (url.isBlank()) { status.text = "আগে URL দিন অথবা File Picker দিয়ে Upload করুন।"; return }
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("File URL", url))
+        status.text = "URL copied to clipboard."
+    }
+
     private fun chooseUpload(target: String, mime: String) { uploadTarget = target; filePicker.launch(mime) }
     private fun savePrincipal() {
         if (value("principal_name").isBlank()) { status.text = "Principal name দিন।"; return }
@@ -346,6 +439,28 @@ class AdminDashboardActivity : AppCompatActivity() {
             "saved"
         }, "Principal information saved")
     }
+    private fun savePrincipalMessage(publish: Boolean) {
+        val url = value("principal_message_image_url")
+        if (publish && !url.startsWith("https://")) { status.text = "একটি বৈধ HTTPS image URL দিন অথবা ছবি Upload করুন।"; return }
+        runTask({
+            SupabaseRepository.setSiteSetting(sessions.accessToken(), "principal_message_image_url", if (publish) url else "", "Image-only principal announcement")
+            SupabaseRepository.setSiteSetting(sessions.accessToken(), "principal_message_active", publish.toString(), "Show principal image announcement")
+            "saved"
+        }, if (publish) "Principal message published" else "Principal message hidden")
+    }
+
+    private fun saveVisualSettings() {
+        val keys = listOf("login_header_image_url", "theme_primary", "theme_button", "theme_button_text", "theme_background", "theme_card")
+        val hexKeys = setOf("theme_primary", "theme_button", "theme_button_text", "theme_background", "theme_card")
+        val bad = hexKeys.firstOrNull { key -> value(key).isNotBlank() && !value(key).matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) }
+        if (bad != null) { status.text = "$bad-এ সঠিক HEX color দিন, যেমন #173B62"; return }
+        runTask({
+            keys.forEach { key -> SupabaseRepository.setSiteSetting(sessions.accessToken(), key, value(key), "Admin controlled app appearance") }
+            adminButtonColor = try { Color.parseColor(value("theme_button").ifBlank { value("theme_primary") }) } catch (_: Exception) { 0xFF173B62.toInt() }
+            "saved"
+        }, "Theme and login appearance saved. Reopen the app to see all changes.")
+    }
+
     private fun saveDepartmentHead() {
         if (value("head_department").isBlank() || value("head_name").isBlank()) { status.text = "Department ও Head name দিন।"; return }
         val data = JSONObject().put("department_name", value("head_department")).put("head_name", value("head_name"))
@@ -435,6 +550,15 @@ class AdminDashboardActivity : AppCompatActivity() {
         runTask({ SupabaseRepository.updateManagedRow(sessions.accessToken(), managedContentTable, id, payload) }, "Content updated")
     }
 
+    private fun deleteManagedContent() {
+        val id = value("managed_content_id").toLongOrNull()
+        if (id == null || id <= 0) { status.text = "Load and select a record first."; return }
+        AlertDialog.Builder(this).setTitle("Delete selected content?")
+            .setMessage("Record #$id will be permanently deleted from $managedContentTable.")
+            .setPositiveButton("Delete") { _, _ -> runTask({ SupabaseRepository.deleteManagedRow(sessions.accessToken(), managedContentTable, id) }, "Selected content deleted") }
+            .setNegativeButton("Cancel", null).show()
+    }
+
     private fun hideManagedContent() {
         val id = value("managed_content_id").toLongOrNull()
         if (id == null || id <= 0) { status.text = "Load and select a record first."; return }
@@ -516,6 +640,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                 }.toMap()
                 val keys = listOf(
                     "principal_name", "principal_designation", "principal_phone", "principal_email", "principal_photo_url",
+                    "principal_message_image_url", "login_header_image_url", "theme_primary", "theme_button", "theme_button_text", "theme_background", "theme_card",
                     "college_name", "college_tagline", "college_address", "college_phone", "college_email",
                     "college_eiin", "college_code", "college_established", "college_about",
                     "terms_en", "terms_bn", "privacy_en", "privacy_bn", "about_en", "about_bn",
@@ -523,6 +648,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                     "feedback_email", "latest_version", "update_url"
                 )
                 keys.forEach { key -> input[key]?.setText(values[key].orEmpty()) }
+                adminButtonColor = try { Color.parseColor(values["theme_button"].orEmpty().ifBlank { values["theme_primary"].orEmpty() }) } catch (_: Exception) { 0xFF173B62.toInt() }
                 status.text = "Current college and principal settings loaded."
             } catch (e: Exception) { status.text = e.message ?: "Could not load settings" }
         }
@@ -610,7 +736,7 @@ class AdminDashboardActivity : AppCompatActivity() {
     private fun publishNotice() {
         if (value("notice_title").isBlank() || value("notice_body").isBlank()) { status.text = "Notice title ও details দিন।"; return }
         val url = value("notice_attachment")
-        val data = JSONObject().apply { put("title", value("notice_title")); put("category", value("notice_category").ifBlank { "Academic" }); put("body", value("notice_body")); put("target_group", "ALL"); if (url.isNotBlank()) { put("attachment_url", url); put("attachment_type", if (url.lowercase().contains(".pdf")) "PDF" else "IMAGE") } }
+        val data = JSONObject().apply { put("title", value("notice_title")); put("category", value("notice_category").ifBlank { "General" }); put("body", value("notice_body")); put("target_group", value("notice_target").ifBlank { "ALL" }); if (url.isNotBlank()) { put("attachment_url", url); put("attachment_type", if (url.lowercase().contains(".pdf")) "PDF" else "IMAGE") } }
         runTask({ SupabaseRepository.createNotice(sessions.accessToken(), data) }, "Notice publish request completed")
     }
     private fun addRoutine() {

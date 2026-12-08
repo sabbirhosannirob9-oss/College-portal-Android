@@ -17,6 +17,7 @@ import com.college.portal.databinding.FragmentHomeBinding
 import com.college.portal.data.SupabaseRepository
 import com.college.portal.util.GlassEffectHelper
 import com.college.portal.util.SessionManager
+import com.college.portal.util.MediaUrlResolver
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -73,7 +74,7 @@ class HomeFragment : Fragment() {
 
         if (!student.photoUrl.isNullOrBlank()) {
             Glide.with(this)
-                .load(student.photoUrl)
+                .load(MediaUrlResolver.direct(student.photoUrl.orEmpty()))
                 .circleCrop()
                 .into(binding.ivHeaderAvatar)
         }

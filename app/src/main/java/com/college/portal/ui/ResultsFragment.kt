@@ -27,6 +27,8 @@ class ResultsFragment : Fragment() {
 
     private val examOptions = listOf("1st Terminal", "2nd Terminal", "Test", "Final")
     private val groupOptions = listOf("Science", "Humanities", "Business Studies", "BMT")
+    private val classOptions = listOf("HSC 1st Year", "HSC 2nd Year", "HSC", "BMT")
+    private val branchOptions = listOf("HSC", "BM")
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,16 +50,19 @@ class ResultsFragment : Fragment() {
             android.R.layout.simple_spinner_dropdown_item,
             examOptions
         )
-        binding.spinnerGroup.adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
-            groupOptions
-        )
+        binding.spinnerGroup.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, groupOptions)
+        binding.spinnerClass.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, classOptions)
+        binding.spinnerBranch.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, branchOptions)
 
         val defaultRoll = if (isGuest) "" else student.studentId
         val defaultGroup = if (isGuest) "Science" else student.groupStream
 
         binding.etSearchRoll.setText(defaultRoll)
+        if (!isGuest) binding.etSearchYear.setText(student.sessionYear)
+        val classIdx = classOptions.indexOfFirst { it.equals(student.classYear, true) }
+        if (!isGuest && classIdx >= 0) binding.spinnerClass.setSelection(classIdx)
+        val branchIdx = branchOptions.indexOfFirst { it.equals(if (student.groupStream.equals("BMT", true)) "BM" else "HSC", true) }
+        if (!isGuest && branchIdx >= 0) binding.spinnerBranch.setSelection(branchIdx)
         val groupIdx = groupOptions.indexOfFirst {
             it.equals(defaultGroup, ignoreCase = true)
         }
@@ -74,12 +79,15 @@ class ResultsFragment : Fragment() {
             val roll = binding.etSearchRoll.text?.toString()?.trim().orEmpty()
             val selectedGroup = binding.spinnerGroup.selectedItem.toString()
             val selectedExam = binding.spinnerExam.selectedItem.toString()
+            val selectedClass = binding.spinnerClass.selectedItem.toString()
+            val selectedBranch = binding.spinnerBranch.selectedItem.toString()
+            val selectedYear = binding.etSearchYear.text?.toString()?.trim().orEmpty()
 
             if (roll.isEmpty()) {
                 Toast.makeText(requireContext(), "Enter a Student Roll", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            fetchResult(roll, selectedGroup, selectedExam)
+            fetchResult(roll, selectedGroup, selectedExam, selectedClass, selectedYear, selectedBranch)
         }
 
         binding.btnDownloadPdf.setOnClickListener {
@@ -100,16 +108,16 @@ class ResultsFragment : Fragment() {
             }
         }
 
-        if (defaultRoll.isNotBlank()) fetchResult(defaultRoll, defaultGroup, examOptions.first())
+        if (defaultRoll.isNotBlank()) fetchResult(defaultRoll, defaultGroup, examOptions.first(), student.classYear.orEmpty(), student.sessionYear, if (student.groupStream.equals("BMT", true)) "BM" else "HSC")
     }
 
-    private fun fetchResult(roll: String, group: String, exam: String) {
+    private fun fetchResult(roll: String, group: String, exam: String, className: String = "", year: String = "", branch: String = "") {
         binding.progressResult.visibility = View.VISIBLE
         binding.cardMarksheet.visibility = View.GONE
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val result = SupabaseRepository.getPublishedResult(roll, exam, group)
+                val result = SupabaseRepository.getPublishedResult(roll, exam, group, className, year, branch)
                 bindMarksheet(result)
             } catch (e: Exception) {
                 Toast.makeText(

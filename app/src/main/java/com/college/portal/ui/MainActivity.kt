@@ -15,6 +15,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.activity.OnBackPressedCallback
 import android.widget.Toast
+import android.widget.Button
+import android.view.ViewGroup
+import android.content.res.ColorStateList
 import com.college.portal.R
 import com.college.portal.data.SupabaseRepository
 import com.college.portal.databinding.ActivityMainBinding
@@ -25,6 +28,10 @@ class MainActivity : AppCompatActivity() {
     lateinit var binding: ActivityMainBinding
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var lastHomeBackAt = 0L
+    private var themeBackgroundColor: Int = 0xFFF5F7FA.toInt()
+    private var themeButtonColor: Int = 0xFFE65100.toInt()
+    private var themeButtonTextColor: Int = Color.WHITE
+    private var themeCardColor: Int = Color.WHITE
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -91,7 +98,17 @@ class MainActivity : AppCompatActivity() {
                         finish(); return@launch
                     }
                 }
+                try {
+                    val settings = SupabaseRepository.getSiteSettings(if (session.isGuest()) null else session.accessToken())
+                    themeBackgroundColor = parseColor(settings["theme_background"], themeBackgroundColor)
+                    themeButtonColor = parseColor(settings["theme_button"].orEmpty().ifBlank { settings["theme_primary"].orEmpty() }, themeButtonColor)
+                    themeButtonTextColor = parseColor(settings["theme_button_text"], themeButtonTextColor)
+                    themeCardColor = parseColor(settings["theme_card"], themeCardColor)
+                    binding.root.setBackgroundColor(themeBackgroundColor)
+                    binding.bottomNavigation.itemIconTintList = ColorStateList.valueOf(themeButtonColor)
+                } catch (_: Exception) { /* Local theme remains available offline. */ }
                 loadFragment(HomeFragment())
+                PrincipalMessageDialog.loadAndShow(this@MainActivity)
             }
         }
     }
@@ -106,6 +123,22 @@ class MainActivity : AppCompatActivity() {
 
     fun selectTab(menuItemId: Int) { binding.bottomNavigation.selectedItemId = menuItemId }
     private fun loadFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, fragment).commit()
+        supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, fragment).commitNow()
+        val fragmentRoot = supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view
+        fragmentRoot?.setBackgroundColor(themeBackgroundColor)
+        fragmentRoot?.let { applyThemeButtons(it) }
     }
+
+    private fun applyThemeButtons(view: android.view.View) {
+        if (view is com.google.android.material.card.MaterialCardView) view.setCardBackgroundColor(themeCardColor)
+        if (view is Button) {
+            view.backgroundTintList = ColorStateList.valueOf(themeButtonColor)
+            view.setTextColor(themeButtonTextColor)
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) applyThemeButtons(view.getChildAt(i))
+    }
+
+    private fun parseColor(value: String?, fallback: Int): Int = try {
+        if (value.isNullOrBlank()) fallback else Color.parseColor(value)
+    } catch (_: Exception) { fallback }
 }
