@@ -2,7 +2,7 @@ package com.college.portal.data
 
 import com.college.portal.Constants
 import com.college.portal.model.*
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException\nimport kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -21,9 +21,19 @@ data class AdminIdentity(val name: String, val role: String)
 object SupabaseRepository {
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
-        .connectTimeout(25, TimeUnit.SECONDS)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+
+    // Google Apps Script redirects to script.googleusercontent.com; redirects must remain enabled.
+    private val googleClient = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(35, TimeUnit.SECONDS)
-        .writeTimeout(25, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
         .build()
 
     private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
@@ -68,6 +78,7 @@ object SupabaseRepository {
                 body
             }
         } catch (e: BackendException) { throw e }
+        catch (e: CancellationException) { throw e }
         catch (e: java.net.UnknownHostException) { throw BackendException("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। Check your connection.") }
         catch (e: java.net.SocketTimeoutException) { throw BackendException("সার্ভার থেকে উত্তর আসতে দেরি হচ্ছে। নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।") }
         catch (e: java.net.ConnectException) { throw BackendException("Supabase সার্ভারে সংযোগ করা যাচ্ছে না। ইন্টারনেট বা Backend URL পরীক্ষা করুন।") }
@@ -133,6 +144,24 @@ object SupabaseRepository {
         val role = row.optString("role").lowercase()
         if (role !in listOf("admin", "super_admin")) throw BackendException("এই অ্যাকাউন্টে Admin Dashboard ব্যবহারের অনুমতি নেই।")
         return AdminIdentity(row.optString("email", "College Admin"), role)
+    }
+
+    suspend fun getRegistrationOptions(table: String): List<String> {
+        require(table in setOf("classes", "groups", "academic_years", "departments"))
+        val activeFilter = if (table == "academic_years") "" else "&is_active=eq.true"
+        val rows = JSONArray(execute(request("/rest/v1/$table?select=*&limit=200$activeFilter")))
+        val values = mutableListOf<String>()
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            val value = when (table) {
+                "classes" -> first(row, "display_name", "class_name")
+                "groups" -> first(row, "display_name", "group_name")
+                "academic_years" -> first(row, "start_year", "session")
+                else -> first(row, "name")
+            }
+            if (value.isNotBlank()) values.add(value)
+        }
+        return values.distinct()
     }
 
     suspend fun submitRegistration(auth: AuthSession, data: JSONObject) {
@@ -215,7 +244,6 @@ object SupabaseRepository {
         val row = JSONObject().put("title", payload.optString("title"))
             .put("details", payload.optString("body"))
             .put("category", payload.optString("category", "Academic"))
-            .put("target_group", payload.optString("target_group", "ALL"))
             .put("is_active", payload.optBoolean("is_active", true))
         val attachment = payload.optString("attachment_url")
         if (attachment.isNotBlank()) {
@@ -233,6 +261,88 @@ object SupabaseRepository {
             .put("class_name", payload.optString("class_name")).put("group_name", payload.optString("group_name"))
             .put("routine_data", JSONArray().put(slot)).put("is_active", true)
         return execute(request("/rest/v1/class_routines_v2", "POST", row.toString(), token, "return=representation"))
+    }
+
+
+    suspend fun getGoogleExamSheets(): List<String> = withContext(Dispatchers.IO) {
+        val endpoint = Constants.GOOGLE_SCRIPT_URL
+        if (endpoint.isBlank()) throw BackendException("Google Results API URL সেট করা হয়নি।")
+        try {
+            val req = Request.Builder().url(endpoint).get().build()
+            googleClient.newCall(req).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw BackendException("Results API error (${response.code})")
+                val root = JSONObject(body)
+                val list = root.optJSONArray("exams") ?: root.optJSONArray("sheets")
+                    ?: root.optJSONArray("data") ?: JSONArray()
+                val values = (0 until list.length()).mapNotNull { i ->
+                    val value = list.optString(i).trim().takeIf { it.isNotBlank() && it != "null" }
+                    value
+                }.distinct()
+                if (values.isEmpty()) throw BackendException(root.optString("message").ifBlank { "কোনো পরীক্ষার শিট পাওয়া যায়নি।" })
+                values
+            }
+        } catch (e: BackendException) { throw e }
+        catch (e: CancellationException) { throw e }
+        catch (e: java.net.UnknownHostException) { throw BackendException("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।") }
+        catch (e: java.net.SocketTimeoutException) { throw BackendException("Results API উত্তর দিতে দেরি করছে।") }
+        catch (e: Exception) { throw BackendException("Results API থেকে পরীক্ষার তালিকা আনা যায়নি: ${e.message ?: "Unknown error"}") }
+    }
+
+    suspend fun getGoogleStudentResult(roll: String, examSheet: String): StudentResultData = withContext(Dispatchers.IO) {
+        if (roll.isBlank()) throw BackendException("শিক্ষার্থীর রোল লিখুন।")
+        if (examSheet.isBlank()) throw BackendException("পরীক্ষা নির্বাচন করুন।")
+        try {
+            val separator = if (Constants.GOOGLE_SCRIPT_URL.contains("?")) "&" else "?"
+            val url = Constants.GOOGLE_SCRIPT_URL + separator +
+                "exam_sheet=" + enc(examSheet) + "&roll=" + enc(roll)
+            val req = Request.Builder().url(url).get().build()
+            googleClient.newCall(req).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw BackendException("Results API error (${response.code})")
+                val outer = JSONObject(body)
+                val apiStatus = outer.optString("status")
+                if ((outer.has("success") && !outer.optBoolean("success", true)) ||
+                    apiStatus.equals("error", true) || apiStatus.equals("failed", true)) {
+                    throw BackendException(outer.optString("message").ifBlank { "এই রোলের কোনো ফলাফল পাওয়া যায়নি।" })
+                }
+                val root = outer.optJSONObject("data") ?: outer.optJSONObject("result") ?: outer
+                val arr = root.optJSONArray("subjects") ?: root.optJSONArray("subject_results") ?: JSONArray()
+                val subjects = (0 until arr.length()).mapNotNull { i ->
+                    val item = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val name = first(item, "name", "subject", "subject_name", "subject_title")
+                    if (name.isBlank()) return@mapNotNull null
+                    val p1 = first(item, "paper_one", "paper1", "paper_1", "first_paper", "1st_paper", "paper_1_marks", "cq_marks")
+                    val p2 = first(item, "paper_two", "paper2", "paper_2", "second_paper", "2nd_paper", "paper_2_marks", "mcq_marks")
+                    SubjectMark(
+                        name = name,
+                        mark = first(item, "total_mark", "total_marks", "mark", "marks", "total"),
+                        grade = first(item, "grade", "letter_grade").ifBlank { "-" },
+                        isOptional = item.optBoolean("is_optional", item.optBoolean("is_4th", item.optBoolean("is_4th_subject", false))),
+                        paperOne = p1,
+                        paperTwo = p2,
+                        gradePoint = first(item, "point", "grade_point", "gpa")
+                    )
+                }
+                val resultStatus = first(root, "result_status", "status").ifBlank { "PASSED" }
+                return@withContext StudentResultData(
+                    examSheet = first(root, "exam_sheet", "exam_name").ifBlank { examSheet },
+                    roll = first(root, "roll", "student_roll").ifBlank { roll },
+                    name = first(root, "name", "student_name", "full_name").ifBlank { "Unknown Student" },
+                    group = first(root, "group", "group_name", "branch"),
+                    session = first(root, "session", "academic_session"),
+                    total = first(root, "grand_total", "total", "total_marks").ifBlank { "0" },
+                    gpaWithout4th = first(root, "gpa_without_4th", "gpa_without_optional", "gpa"),
+                    gpa = first(root, "final_gpa", "gpa").ifBlank { "0.00" },
+                    status = resultStatus,
+                    subjects = subjects
+                )
+            }
+        } catch (e: BackendException) { throw e }
+        catch (e: CancellationException) { throw e }
+        catch (e: java.net.UnknownHostException) { throw BackendException("ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।") }
+        catch (e: java.net.SocketTimeoutException) { throw BackendException("Results API উত্তর দিতে দেরি করছে।") }
+        catch (e: Exception) { throw BackendException("রেজাল্ট লোড করা যায়নি: ${e.message ?: "Unknown error"}") }
     }
 
     suspend fun getPublishedResult(roll: String, examName: String, groupName: String, className: String = "", year: String = "", branch: String = ""): StudentResultData {
@@ -303,18 +413,18 @@ object SupabaseRepository {
     }
 
     suspend fun insertManagedRow(token: String, table: String, payload: JSONObject): String {
-        require(table in setOf("bncc_members", "scouts_members", "gallery", "news", "calendar_events", "teacher_profiles", "notices", "class_routines_v2", "quick_cards", "departments"))
+        require(table in setOf("bncc_members", "scouts_members", "gallery", "news", "calendar_events", "notices", "class_routines_v2", "quick_cards", "departments"))
         return execute(request("/rest/v1/$table", "POST", payload.toString(), token, "return=representation"))
     }
 
     suspend fun updateManagedRow(token: String, table: String, id: Long, payload: JSONObject): String {
-        require(table in setOf("bncc_members", "scouts_members", "gallery", "news", "calendar_events", "teacher_profiles", "department_heads", "notices", "class_routines_v2", "quick_cards", "departments"))
+        require(table in setOf("bncc_members", "scouts_members", "gallery", "news", "calendar_events", "department_heads", "notices", "class_routines_v2", "quick_cards", "departments"))
         require(id > 0)
         return execute(request("/rest/v1/$table?id=eq.$id", "PATCH", payload.toString(), token, "return=representation"))
     }
 
     suspend fun deleteManagedRow(token: String, table: String, id: Long): String {
-        require(table in setOf("bncc_members", "scouts_members", "gallery", "news", "calendar_events", "teacher_profiles", "department_heads", "notices", "class_routines_v2", "quick_cards", "departments"))
+        require(table in setOf("bncc_members", "scouts_members", "gallery", "news", "calendar_events", "department_heads", "notices", "class_routines_v2", "quick_cards", "departments"))
         require(id > 0)
         return execute(request("/rest/v1/$table?id=eq.$id", "DELETE", null, token, "return=representation"))
     }
@@ -322,7 +432,7 @@ object SupabaseRepository {
     suspend fun getStudentDashboard(token: String): String = invokeFunction("get-student-dashboard", token)
 
     suspend fun getTableRows(table: String, token: String? = null): JSONArray {
-        require(table in setOf("departments", "department_heads", "site_settings", "bncc_members", "scouts_members", "gallery", "news", "calendar_events", "teacher_profiles", "notices", "class_routines_v2", "quick_cards", "departments"))
+        require(table in setOf("departments", "department_heads", "site_settings", "classes", "groups", "academic_years", "bncc_members", "scouts_members", "gallery", "news", "calendar_events", "notices", "class_routines_v2", "quick_cards", "departments"))
         return JSONArray(execute(request("/rest/v1/$table?select=*", token = token)))
     }
 
