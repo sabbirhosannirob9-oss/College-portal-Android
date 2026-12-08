@@ -135,10 +135,7 @@ class InformationActivity : AppCompatActivity() {
         else -> ""
     }
 
-    private fun goHome() {
-        startActivity(Intent(this, MainActivity::class.java).putExtra("return_to_home", true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        finish()
-    }
-    override fun onBackPressed() { goHome() }
+    private fun goHome() { finish() }
+    override fun onBackPressed() { finish() }
     private fun dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
 }
