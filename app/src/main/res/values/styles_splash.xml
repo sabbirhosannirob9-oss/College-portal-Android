@@ -4,6 +4,9 @@
         <item name="android:statusBarColor">#071321</item>
         <item name="android:navigationBarColor">#071321</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowSplashScreenBackground">#071321</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/college_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#071321</item>
+        <item name="android:windowSplashScreenAnimationDuration">350</item>
     </style>
 </resources>
