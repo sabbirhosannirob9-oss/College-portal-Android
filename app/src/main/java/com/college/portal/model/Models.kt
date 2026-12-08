@@ -51,7 +51,10 @@ data class SubjectMark(
     val name: String,
     val mark: String,
     val grade: String,
-    val isOptional: Boolean = false
+    val isOptional: Boolean = false,
+    val paperOne: String = "",
+    val paperTwo: String = "",
+    val gradePoint: String = ""
 )
 
 
