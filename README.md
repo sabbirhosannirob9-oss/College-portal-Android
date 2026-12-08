@@ -100,3 +100,16 @@ Build verification note: this workspace did not have a Gradle executable or Grad
 - Admin Dashboard includes bilingual content and support/update fields.
 - Back from any main tab returns Home; Home requires a second Back press within two seconds to exit.
 - The provided college logo is included at `app/src/main/assets/logo/logo1.png` and is used to generate the launcher icon.
+
+
+## v2.3.0 update
+
+- Apply `database/college_database_setup.sql` in Supabase SQL Editor. It is an additive migration: it does not drop existing tables or user data.
+- Do not execute `backend/archive/legacy_demo_schema_DO_NOT_RUN.sql` on the live database.
+- Admin dashboard sections are collapsed cards. Open a card to reveal its fields.
+- Admin can set the principal announcement image (`principal_message_image_url`), login header image (`login_header_image_url`) and HEX theme colors in the Theme section. The principal announcement contains no separate text and closes only with its X control.
+- Image/PDF File Picker uploads use the configured unsigned Cloudinary preset. Manual URL fields accept Cloudinary URLs or publicly shared Google Drive URLs; common Google Drive file share links are converted to direct download URLs for image display. Direct upload into Google Drive itself is not enabled in this build because Google Drive OAuth credentials and consent configuration are not included.
+- Student and admin Supabase Auth sign-in still use their registered email plus password. Student profiles are now read directly from `students` using the signed-in Auth user ID and an own-row RLS policy. A roll-only login would require a separate secure identity-resolution/authentication design; the app does not expose student email addresses publicly to simulate roll login.
+- Pending registration list uses direct authenticated PostgREST access protected by the existing RLS policies. Approval/rejection remains a privileged server operation because it may create or activate an Auth student account.
+- Result lookup uses the new filtered RPC and requires running the SQL migration before the updated app can query class/branch/year filters.
+- Build check: XML files were parsed successfully. This environment did not have the Android Gradle toolchain installed, so a full APK build/test is not claimed. Use the included GitHub Actions workflow to build the APK.

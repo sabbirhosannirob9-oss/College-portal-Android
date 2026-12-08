@@ -1,0 +1,18 @@
+Fulbaria College Portal v2.3.0
+
+- Fixed registration list loading to read directly from student_registration_requests through authenticated PostgREST/RLS.
+- Student registration requests now insert directly into the database after Supabase Auth signup.
+- Added clearer network, timeout, API key, permission, and server error messages.
+- Added live backend connection status on the login screen.
+- Split Student/Admin login visibility and corrected student email input handling.
+- Added database-controlled login header campus image with a compact glass overlay.
+- Replaced login and splash logo placeholder with the college logo asset.
+- Added image-only principal announcement dialog, dismissed only by its close control.
+- Added admin settings for principal message image, login header image, and app theme colors.
+- Changed admin dashboard sections into individually expandable cards.
+- Added URL copy actions and Cloudinary file picker controls for image/PDF fields.
+- Added result lookup filters for class, branch, year/session, roll, group, and exam.
+- Added additive SQL migration at database/college_database_setup.sql.
+- Added a dark system splash background to avoid the initial white flash.
+
+Build verification: XML files parsed successfully. A full Android Gradle build was not run in this environment.
