@@ -2,7 +2,8 @@ package com.college.portal.data
 
 import com.college.portal.Constants
 import com.college.portal.model.*
-import kotlinx.coroutines.CancellationException\nimport kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
