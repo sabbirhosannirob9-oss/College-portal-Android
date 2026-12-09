@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<color name="bg_screen">#0B1420</color><color name="card_surface">#142235</color><color name="card_stroke_warm">#33445A</color>
+<color name="orange_deep">#0A1B2B</color><color name="orange_mid">#173B62</color><color name="orange_light">#6D9FC8</color><color name="orange_accent">#6D9FC8</color><color name="orange_pill_bg">#336D9FC8</color><color name="orange_soft_tint">#20364D</color>
+<color name="glass_fill">#331C3045</color><color name="glass_stroke">#556D8299</color><color name="bottom_nav_glass">#EE142235</color>
+<color name="text_primary">#F1F5FA</color><color name="text_secondary">#B2C0D0</color><color name="text_on_orange">#FFFFFF</color><color name="text_on_orange_sub">#E1EAF3</color>
+<color name="status_pass_bg">#183A2B</color><color name="status_pass_text">#9DE0B8</color><color name="status_fail_bg">#48232A</color><color name="status_fail_text">#FFB4AB</color><color name="optional_badge_bg">#3A3020</color><color name="optional_badge_text">#F0C078</color><color name="guest_badge_bg">#1B344D</color><color name="guest_badge_text">#A9D4FF</color>
+</resources>
