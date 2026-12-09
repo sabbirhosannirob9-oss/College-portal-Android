@@ -35,7 +35,7 @@ class DirectoryActivity : AppCompatActivity() {
         fun tab(label: String, table: String) { val b = Button(this).apply { text = label; isAllCaps = false; textSize = 12f; setOnClickListener { selected = table; load() } }; tabs.addView(b, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3),0,dp(3),0) }) }
         tab("Teachers", "department_heads"); tab("BNCC", "bncc_members"); tab("Scouts", "scouts_members")
         root.addView(tabs)
-        search = EditText(this).apply { hint = "Search by name, department or designation"; singleLine = true; setPadding(dp(14),0,dp(14),0); background = rounded(0xFFFFFFFF.toInt(), 0xFFD9E1EA.toInt()) }
+        search = EditText(this).apply { hint = "Search by name, department or designation"; isSingleLine = true; setPadding(dp(14),0,dp(14),0); background = rounded(0xFFFFFFFF.toInt(), 0xFFD9E1EA.toInt()) }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(50)).apply { setMargins(dp(14),0,dp(14),dp(8)) })
         status = TextView(this).apply { text = "Loading directory…"; setTextColor(0xFF65758A.toInt()); textSize = 13f; setPadding(dp(16),dp(6),dp(16),dp(6)) }
         root.addView(status)

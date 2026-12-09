@@ -20,7 +20,7 @@ class BatchDangerZoneActivity:AppCompatActivity(){
  val root=LinearLayout(this).apply{orientation=1;setPadding(dp(18),dp(18),dp(18),dp(18));setBackgroundColor(0xFFF4F6FA.toInt())}
  root.addView(TextView(this).apply{text="‹  Batch Delete & Danger Zone";textSize=21f;setTextColor(0xFF102B49.toInt());setTypeface(null,Typeface.BOLD);setOnClickListener{finish()}})
  root.addView(TextView(this).apply{text="PERMANENT DATA DELETION";textSize=12f;setTextColor(0xFFB3261E.toInt());setTypeface(null,Typeface.BOLD);setPadding(0,dp(18),0,dp(8))})
- root.addView(TextView(this).apply{text="এই কাজ নির্বাচিত ব্যাচের শিক্ষার্থী রেকর্ড এবং সংশ্লিষ্ট Auth account স্থায়ীভাবে মুছে ফেলতে পারে। আগে Database backup নিন। ভুল session/class নির্বাচন করলে তথ্য ফেরত পাওয়া নাও যেতে পারে।";textSize=14f;setTextColor(0xFF5C3440.toInt());setPadding(dp(12),dp(12),dp(12),dp(12));background=round(0xFFFFE9E7)})
+ root.addView(TextView(this).apply{text="এই কাজ নির্বাচিত ব্যাচের শিক্ষার্থী রেকর্ড এবং সংশ্লিষ্ট Auth account স্থায়ীভাবে মুছে ফেলতে পারে। আগে Database backup নিন। ভুল session/class নির্বাচন করলে তথ্য ফেরত পাওয়া নাও যেতে পারে।";textSize=14f;setTextColor(0xFF5C3440.toInt());setPadding(dp(12),dp(12),dp(12),dp(12));background=round(0xFFFFE9E7.toInt())})
  year=EditText(this).apply{hint="Exact session / batch (e.g. 2023-24)";background=round(Color.WHITE)};root.addView(year,LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(14)})
  klass=EditText(this).apply{hint="Exact class (e.g. HSC)";background=round(Color.WHITE)};root.addView(klass,LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(8)})
  status=TextView(this).apply{text="প্রথমে ব্যাকআপ নিশ্চিত করুন। তারপর Preview করুন।";textSize=13f;setTextColor(0xFF52657A.toInt());setPadding(0,dp(12),0,dp(12))};root.addView(status)
