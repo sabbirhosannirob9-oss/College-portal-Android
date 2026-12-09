@@ -6,6 +6,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.appcompat.app.AppCompatDelegate
+import com.google.android.material.switchmaterial.SwitchMaterial
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.graphics.Color
+import android.view.Gravity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.college.portal.R
@@ -31,6 +37,7 @@ class ProfileFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        addAppearanceControl()
 
         val sessionManager = SessionManager(requireContext())
         if (sessionManager.isGuest()) {
@@ -100,6 +107,43 @@ class ProfileFragment : Fragment() {
             }
         }
     }
+
+
+    private fun addAppearanceControl() {
+        val scroll = binding.root as? android.view.ViewGroup ?: return
+        val content = scroll.getChildAt(0) as? LinearLayout ?: return
+        if (content.findViewWithTag<View>("appearance_control") != null) return
+        val prefs = requireContext().getSharedPreferences("portal_appearance", android.content.Context.MODE_PRIVATE)
+        val dark = prefs.getBoolean("dark_mode", false)
+        val row = LinearLayout(requireContext()).apply {
+            tag = "appearance_control"
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setBackgroundColor(resources.getColor(com.college.portal.R.color.card_surface, null))
+        }
+        val label = TextView(requireContext()).apply {
+            text = "Appearance  •  Light / Dark mode"
+            textSize = 14f
+            setTextColor(resources.getColor(com.college.portal.R.color.text_primary, null))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val toggle = SwitchMaterial(requireContext()).apply {
+            isChecked = dark
+            contentDescription = "Enable dark mode"
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("dark_mode", checked).apply()
+                AppCompatDelegate.setDefaultNightMode(if (checked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
+            }
+        }
+        row.addView(label)
+        row.addView(toggle)
+        content.addView(row, 1, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(16), dp(12), dp(16), dp(8))
+        })
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onDestroyView() {
         super.onDestroyView()

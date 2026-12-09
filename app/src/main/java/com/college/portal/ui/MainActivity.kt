@@ -28,8 +28,8 @@ class MainActivity : AppCompatActivity() {
     lateinit var binding: ActivityMainBinding
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var lastHomeBackAt = 0L
-    private var themeBackgroundColor: Int = 0xFFF5F7FA.toInt()
-    private var themeButtonColor: Int = 0xFFE65100.toInt()
+    private var themeBackgroundColor: Int = 0xFFF3F6FA.toInt()
+    private var themeButtonColor: Int = 0xFF173B62.toInt()
     private var themeButtonTextColor: Int = Color.WHITE
     private var themeCardColor: Int = Color.WHITE
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,12 +111,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 try {
                     val settings = SupabaseRepository.getSiteSettings(if (session.isGuest()) null else session.accessToken())
-                    themeBackgroundColor = parseColor(settings["theme_background"], themeBackgroundColor)
-                    themeButtonColor = parseColor(settings["theme_button"].orEmpty().ifBlank { settings["theme_primary"].orEmpty() }, themeButtonColor)
-                    themeButtonTextColor = parseColor(settings["theme_button_text"], themeButtonTextColor)
-                    themeCardColor = parseColor(settings["theme_card"], themeCardColor)
-                    binding.root.setBackgroundColor(themeBackgroundColor)
-                    binding.bottomNavigation.itemIconTintList = ColorStateList.valueOf(themeButtonColor)
                 } catch (_: Exception) { /* Local theme remains available offline. */ }
                 loadFragment(HomeFragment())
                 PrincipalMessageDialog.loadAndShow(this@MainActivity)

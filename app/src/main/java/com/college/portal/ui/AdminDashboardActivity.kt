@@ -102,6 +102,10 @@ class AdminDashboardActivity : AppCompatActivity() {
             maxLines = 6; setLineSpacing(dp(2).toFloat(), 1f); isSingleLine = false
         }
         content.addView(status)
+        section(content, "Admin Quick Access")
+        action(content, "Open Student Directory") { startActivity(Intent(this, AdminStudentDirectoryActivity::class.java)) }
+        action(content, "Batch Delete & Danger Zone") { startActivity(Intent(this, BatchDangerZoneActivity::class.java)) }
+        action(content, "Admin Notice & Help Center") { startActivity(Intent(this, InformationActivity::class.java).putExtra("page", "help")) }
 
         section(content, "Create Student Account")
         field(content, "email", "Student email")
@@ -200,17 +204,10 @@ class AdminDashboardActivity : AppCompatActivity() {
         action(content, "Publish / Update Principal Message") { savePrincipalMessage(true) }
         action(content, "Hide Principal Message") { savePrincipalMessage(false) }
 
-        section(content, "Login Appearance & App Theme")
+        section(content, "Login Appearance (User theme is controlled on device)")
         field(content, "login_header_image_url", "Login top campus image URL")
         action(content, "Copy Login Header URL") { copyUrl("login_header_image_url") }
         action(content, "Upload Login Header Image") { chooseUpload("login_header_image_url", "image/*") }
-        field(content, "theme_primary", "Primary color HEX (e.g. #173B62)")
-        field(content, "theme_button", "Button color HEX (e.g. #E65100)")
-        field(content, "theme_button_text", "Button text color HEX (e.g. #FFFFFF)")
-        field(content, "theme_background", "App background color HEX (e.g. #F5F7FA)")
-        field(content, "theme_card", "Card color HEX (e.g. #FFFFFF)")
-        action(content, "Load Theme & Login Appearance") { loadSiteSettings() }
-        action(content, "Save Theme & Login Appearance") { saveVisualSettings() }
 
         section(content, "App Information Center — Bengali & English")
         field(content, "terms_en", "Terms & Conditions — English", false, true)
@@ -323,14 +320,7 @@ class AdminDashboardActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val settings = SupabaseRepository.getSiteSettings(sessions.accessToken())
-                val bg = settings["theme_background"].orEmpty()
-                if (bg.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) root.setBackgroundColor(Color.parseColor(bg))
-                val buttonColor = settings["theme_button"].orEmpty().ifBlank { settings["theme_primary"].orEmpty() }
-                if (buttonColor.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) adminButtonColor = Color.parseColor(buttonColor)
-                val buttonText = settings["theme_button_text"].orEmpty()
-                if (buttonText.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) adminButtonTextColor = Color.parseColor(buttonText)
-                val cardColor = settings["theme_card"].orEmpty()
-                if (cardColor.matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"))) adminCardColor = Color.parseColor(cardColor)
+                // App palette is fixed by the app. Appearance is controlled locally by each user.
                 applyAdminTheme(root)
                 val refreshed = SupabaseRepository.refreshSession(sessions.refreshToken())
                 sessions.updateTokens(refreshed.accessToken, refreshed.refreshToken)
@@ -447,18 +437,6 @@ class AdminDashboardActivity : AppCompatActivity() {
             SupabaseRepository.setSiteSetting(sessions.accessToken(), "principal_message_active", publish.toString(), "Show principal image announcement")
             "saved"
         }, if (publish) "Principal message published" else "Principal message hidden")
-    }
-
-    private fun saveVisualSettings() {
-        val keys = listOf("login_header_image_url", "theme_primary", "theme_button", "theme_button_text", "theme_background", "theme_card")
-        val hexKeys = setOf("theme_primary", "theme_button", "theme_button_text", "theme_background", "theme_card")
-        val bad = hexKeys.firstOrNull { key -> value(key).isNotBlank() && !value(key).matches(Regex("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$")) }
-        if (bad != null) { status.text = "$bad-এ সঠিক HEX color দিন, যেমন #173B62"; return }
-        runTask({
-            keys.forEach { key -> SupabaseRepository.setSiteSetting(sessions.accessToken(), key, value(key), "Admin controlled app appearance") }
-            adminButtonColor = try { Color.parseColor(value("theme_button").ifBlank { value("theme_primary") }) } catch (_: Exception) { 0xFF173B62.toInt() }
-            "saved"
-        }, "Theme and login appearance saved. Reopen the app to see all changes.")
     }
 
     private fun saveDepartmentHead() {
@@ -640,7 +618,7 @@ class AdminDashboardActivity : AppCompatActivity() {
                 }.toMap()
                 val keys = listOf(
                     "principal_name", "principal_designation", "principal_phone", "principal_email", "principal_photo_url",
-                    "principal_message_image_url", "login_header_image_url", "theme_primary", "theme_button", "theme_button_text", "theme_background", "theme_card",
+                    "principal_message_image_url", "login_header_image_url",
                     "college_name", "college_tagline", "college_address", "college_phone", "college_email",
                     "college_eiin", "college_code", "college_established", "college_about",
                     "terms_en", "terms_bn", "privacy_en", "privacy_bn", "about_en", "about_bn",
@@ -648,7 +626,6 @@ class AdminDashboardActivity : AppCompatActivity() {
                     "feedback_email", "latest_version", "update_url"
                 )
                 keys.forEach { key -> input[key]?.setText(values[key].orEmpty()) }
-                adminButtonColor = try { Color.parseColor(values["theme_button"].orEmpty().ifBlank { values["theme_primary"].orEmpty() }) } catch (_: Exception) { 0xFF173B62.toInt() }
                 status.text = "Current college and principal settings loaded."
             } catch (e: Exception) { status.text = e.message ?: "Could not load settings" }
         }

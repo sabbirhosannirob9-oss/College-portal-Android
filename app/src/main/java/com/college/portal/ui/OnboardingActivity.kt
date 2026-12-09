@@ -91,9 +91,13 @@ class OnboardingActivity : AppCompatActivity() {
         render()
     }
     private fun render() {
-        val asset = "onboarding/image${index + 1}.jpg"
-        try { assets.open(asset).use { background.setImageBitmap(BitmapFactory.decodeStream(it)) } }
-        catch (_: Exception) { background.setImageDrawable(GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF153957.toInt(), 0xFF101B2C.toInt(), 0xFF4A3429.toInt()))) }
+        val number = index + 1
+        val loaded = try {
+            val stream = try { assets.open("onboarding/image$number.png") } catch (_: Exception) { assets.open("onboarding/image$number.jpg") }
+            stream.use { background.setImageBitmap(BitmapFactory.decodeStream(it)) }
+            true
+        } catch (_: Exception) { false }
+        if (!loaded) background.setImageDrawable(GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF153957.toInt(), 0xFF101B2C.toInt(), 0xFF4A3429.toInt())))
         title.text = titles[index]
         description.text = descriptions[index]
         indicator.text = "●  ".repeat(index + 1) + "○  ".repeat(2 - index)

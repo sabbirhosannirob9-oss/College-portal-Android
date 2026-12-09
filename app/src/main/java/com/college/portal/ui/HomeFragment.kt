@@ -123,6 +123,14 @@ class HomeFragment : Fragment() {
         }
         link("News", "news"); link("Events", "events")
         container.addView(row)
+        val directory = Button(requireContext()).apply {
+            text = "Campus Directory  •  Teachers / BNCC / Scouts"
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF173B62.toInt())
+            setOnClickListener { startActivity(Intent(requireContext(), DirectoryActivity::class.java)) }
+        }
+        container.addView(directory, LinearLayout.LayoutParams(-1, 50).apply { setMargins(16, 4, 16, 8) })
     }
 
     private fun openActivityDetail(slug: String) {
