@@ -132,3 +132,19 @@ choices remain available if those reads fail.
 
 Before publishing, run the GitHub Actions Android build and test on an Android 10
 device. A crash-free guarantee cannot be made without device testing and crash logs.
+
+## v2.4.4 Smart Campus UI polish
+- Reworked the built-in palette to a restrained navy / blue campus identity.
+- Added a persistent Light / Dark appearance switch inside the Profile screen. The choice is stored locally on the device.
+- Added night resource colors so layouts using the shared palette adapt in dark mode.
+- Bottom navigation now uses the requested icon-only presentation.
+- Onboarding image loader accepts PNG first and JPG as a fallback (`onboarding/image1.png` etc.).
+- Removed remote admin-controlled theme color overrides from Login and Main screens; the admin can still manage the login header image. The app's visual theme is user-controlled.
+
+### Asset filenames
+- College logo: `app/src/main/assets/logo/logo1.png`
+- Onboarding slides: `app/src/main/assets/onboarding/image1.png`, `image2.png`, `image3.png` (or `.jpg`)
+- Add the dashboard hero/campus image to the existing home content/media manager; the uploaded reference is a UI concept sheet, not a campus photograph.
+
+### Important verification note
+This source update is not represented as a fully completed 12-screen redesign or a verified APK build. The ZIP preserves the existing v2.4.3 implementation and adds the UI/theme corrections listed above. A Gradle build could not be run in the editing environment because Gradle/Android SDK tooling is not installed. Review the remaining screens and test against the connected Supabase project before production release. Do not run legacy SQL under `backend/archive/` and do not reset the live database.

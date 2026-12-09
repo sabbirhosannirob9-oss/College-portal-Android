@@ -1,0 +1,9 @@
+Fulbariya College Portal v2.4.4 — Smart Campus UI
+
+- Added searchable native Campus Directory for teachers, BNCC and Scouts.
+- Added Admin Student Directory with search across student records.
+- Added Admin Quick Access shortcuts for directory, danger zone and help center.
+- Added two-stage protected batch deletion UI backed by a separate Supabase Edge Function.
+- Changed home header and main action palette to navy/blue.
+- Admin no longer applies remote theme color settings; users control Light/Dark mode locally.
+- Preserved existing sign-in, registration, results, notices, schedule, PDF, QR, FCM and content-management sources.
