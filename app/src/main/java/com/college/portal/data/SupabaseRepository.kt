@@ -433,7 +433,7 @@ object SupabaseRepository {
     suspend fun getStudentDashboard(token: String): String = invokeFunction("get-student-dashboard", token)
 
     suspend fun getTableRows(table: String, token: String? = null): JSONArray {
-        require(table in setOf("departments", "department_heads", "site_settings", "classes", "groups", "academic_years", "bncc_members", "scouts_members", "gallery", "news", "calendar_events", "notices", "class_routines_v2", "quick_cards", "departments"))
+        require(table in setOf("departments", "department_heads", "site_settings", "classes", "groups", "academic_years", "students", "bncc_members", "scouts_members", "gallery", "news", "calendar_events", "notices", "class_routines_v2", "quick_cards", "departments"))
         return JSONArray(execute(request("/rest/v1/$table?select=*", token = token)))
     }
 
